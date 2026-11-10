@@ -1,0 +1,153 @@
+<%# Conteúdo do pop-up de visualização do item de estudo (somente leitura). Carregado por /scripts/cms-StudyItem-V.js %>
+<%
+    const languageNames = { "pt-BR": "Português", "en-US": "Inglês" };
+    const isSafeImage = (value) => typeof value === "string" && value.startsWith("/uploads/");
+    const isSafeUrl = (value) => typeof value === "string" && /^https?:\/\//i.test(value);
+    const isSafeColor = (value) => typeof value === "string" && /^#[0-9a-f]{3,8}$/i.test(value);
+%>
+<div class="modal-content study-item-view">
+<% if (!studyItem) { %>
+    <div class="modal-body">
+        <div class="alert alert-warning mb-0">Item de estudo não encontrado. Ele pode ter sido excluído.</div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>
+    </div>
+<% } else { %>
+    <div class="modal-header">
+        <div>
+            <div class="view-meta">
+                <span class="view-code">Cód. <%= studyItem.id %></span>
+                <span class="view-pill <%= Number(studyItem.status) === 1 ? 'is-active' : 'is-inactive' %>"><%= Number(studyItem.status) === 1 ? "Ativo" : "Inativo" %></span>
+                <% if (studyItem.language) { %>
+                    <span class="view-pill"><%= languageNames[studyItem.language] || studyItem.language %></span>
+                <% } %>
+            </div>
+            <h5 class="modal-title"><%= studyItem.name %></h5>
+            <div class="view-path">
+                <% [studyItem.historical_perspective, studyItem.category_level_1, studyItem.category_level_2, studyItem.category_level_3, studyItem.section].filter(Boolean).forEach((step, index) => { %>
+                    <% if (index > 0) { %><i class="fas fa-angle-right"></i><% } %><span><%= step %></span>
+                <% }) %>
+            </div>
+        </div>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div class="modal-body">
+
+        <% const locationFields = [["Continente", studyItem.continent], ["País", studyItem.country], ["Região", studyItem.region], ["Estado", studyItem.state], ["Cidade", studyItem.city], ["Bairro / Local", studyItem.district]].filter((field) => field[1]); %>
+        <% if (locationFields.length > 0) { %>
+            <section class="view-section">
+                <h6>Localização</h6>
+                <dl class="view-grid">
+                    <% locationFields.forEach((field) => { %>
+                        <div><dt><%= field[0] %></dt><dd><%= field[1] %></dd></div>
+                    <% }) %>
+                </dl>
+            </section>
+        <% } %>
+
+        <% if (attributeItems.length > 0) { %>
+            <section class="view-section">
+                <h6>Atributos <span class="view-count"><%= attributeItems.length %></span></h6>
+                <% attributeItems.forEach((attribute) => { %>
+                    <div class="view-card">
+                        <% if (isSafeImage(attribute.image)) { %>
+                            <a href="<%= attribute.image %>" target="_blank" rel="noopener"><img class="view-thumb" src="<%= attribute.image %>" alt=""></a>
+                        <% } %>
+                        <div class="view-card-body">
+                            <div class="view-card-title">
+                                <%= attribute.attributeTypeName || "" %><% if (attribute.attributeTypeName && attribute.attributeName) { %> · <% } %><%= attribute.attributeName || "" %>
+                            </div>
+                            <% if (attribute.description) { %>
+                                <p class="view-text"><%= attribute.description %></p>
+                            <% } %>
+                            <div class="view-small">
+                                <% if (attribute.figureLayout) { %><span>Figura: <%= attribute.figureLayout %></span><% } %>
+                                <% if (isSafeUrl(attribute.videoUrl)) { %>
+                                    <span><a href="<%= attribute.videoUrl %>" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> Vídeo</a><% if (attribute.videoLayout) { %> (<%= attribute.videoLayout %>)<% } %></span>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </section>
+        <% } %>
+
+        <% if (chronologyItems.length > 0) { %>
+            <section class="view-section">
+                <h6>Cronologia <span class="view-count"><%= chronologyItems.length %></span></h6>
+                <ul class="view-list">
+                    <% chronologyItems.forEach((chronology) => { %>
+                        <li>
+                            <span class="view-dot" <% if (isSafeColor(chronology.barColor)) { %>style="background-color: <%= chronology.barColor %>;"<% } %>></span>
+                            <div>
+                                <strong><%= chronology.startLabel || "—" %><% if (chronology.endLabel) { %> a <%= chronology.endLabel %><% } %></strong>
+                                <div class="view-small">
+                                    <% if (chronology.timelineName) { %><span><%= chronology.timelineName %></span><% } %>
+                                    <% if (chronology.registerType) { %><span><%= chronology.registerType %></span><% } %>
+                                </div>
+                            </div>
+                        </li>
+                    <% }) %>
+                </ul>
+            </section>
+        <% } %>
+
+        <% if (bibleMarkupItems.length > 0) { %>
+            <section class="view-section">
+                <h6>Referências bíblicas <span class="view-count"><%= bibleMarkupItems.length %></span></h6>
+                <div class="view-chips">
+                    <% bibleMarkupItems.forEach((markup) => { %>
+                        <span class="view-chip">
+                            <%= markup.bookName || "Livro" %><% if (markup.chapter) { %> <%= markup.chapter %><% } %><% if (markup.verseStart) { %>:<%= markup.verseStart %><% if (markup.verseEnd && String(markup.verseEnd) !== String(markup.verseStart)) { %>-<%= markup.verseEnd %><% } %><% } %>
+                        </span>
+                    <% }) %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (associationItems.length > 0) { %>
+            <section class="view-section">
+                <h6>Associações <span class="view-count"><%= associationItems.length %></span></h6>
+                <ul class="view-list">
+                    <% associationItems.forEach((association) => { %>
+                        <li>
+                            <div>
+                                <strong><%= association.associatedStudyItemName || association.sectionName || "—" %></strong>
+                                <div class="view-small">
+                                    <% if (association.associationType) { %><span><%= association.associationType %></span><% } %>
+                                    <span><%= [association.historicalPerspectiveName, association.categoryLevel1Name, association.categoryLevel2Name, association.categoryLevel3Name, association.sectionName].filter(Boolean).join(" › ") %></span>
+                                </div>
+                            </div>
+                        </li>
+                    <% }) %>
+                </ul>
+            </section>
+        <% } %>
+
+        <% if (hierarchyItems.length > 0) { %>
+            <section class="view-section">
+                <h6>Hierarquia</h6>
+                <% hierarchyItems.forEach((hierarchy) => { %>
+                    <dl class="view-grid">
+                        <div><dt>Superior</dt><dd><%= hierarchy.superiorStudyItemName || "—" %></dd></div>
+                        <div><dt>Inferior</dt><dd><%= hierarchy.inferiorStudyItemName || "—" %></dd></div>
+                        <div><dt>Anterior</dt><dd><%= hierarchy.previousStudyItemName || "—" %></dd></div>
+                        <div><dt>Próximo</dt><dd><%= hierarchy.nextStudyItemName || "—" %></dd></div>
+                    </dl>
+                <% }) %>
+            </section>
+        <% } %>
+
+        <% if (locationFields.length + attributeItems.length + chronologyItems.length + bibleMarkupItems.length + associationItems.length + hierarchyItems.length === 0) { %>
+            <p class="view-small mb-0">Este item ainda não tem informações complementares cadastradas.</p>
+        <% } %>
+    </div>
+
+    <div class="modal-footer">
+        <a class="btn btn-outline-secondary" href="/cms-StudyItem-C/<%= studyItem.id %>"><i class="fas fa-pen"></i> Editar</a>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>
+    </div>
+<% } %>
+</div>

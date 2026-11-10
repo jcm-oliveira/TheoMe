@@ -405,6 +405,43 @@ async function selectStudyItemById(studyItemId) {
     return conn.query(sql, [studyItemId, 0]);
 }
 
+// visualização: mesmos dados do cadastro, já com os nomes das tabelas relacionadas
+async function selectStudyItemDetailById(studyItemId) {
+    const conn = await db.connect();
+    const sql = `
+        SELECT
+            si.id,
+            si.status,
+            si.language,
+            si.name,
+            si.district,
+            hp.name AS historical_perspective,
+            cl1.name AS category_level_1,
+            cl2.name AS category_level_2,
+            cl3.name AS category_level_3,
+            s.name AS section,
+            co.name AS continent,
+            cn.name AS country,
+            r.name AS region,
+            st.name AS state,
+            c.name AS city
+        FROM study_item si
+        LEFT JOIN historical_perspective hp ON hp.id = si.id_historical_perspective
+        LEFT JOIN category_level_1 cl1 ON cl1.id = si.id_category_level_1
+        LEFT JOIN category_level_2 cl2 ON cl2.id = si.id_category_level_2
+        LEFT JOIN category_level_3 cl3 ON cl3.id = si.id_category_level_3
+        LEFT JOIN section s ON s.id = si.id_section
+        LEFT JOIN continent co ON co.id = si.id_continent
+        LEFT JOIN country cn ON cn.id = si.id_country
+        LEFT JOIN region r ON r.id = si.id_region
+        LEFT JOIN state st ON st.id = si.id_state
+        LEFT JOIN city c ON c.id = si.id_city
+        WHERE si.id = ? AND si.excluded = ?
+        LIMIT 1
+    `;
+    return conn.query(sql, [studyItemId, 0]);
+}
+
 async function selectStudyItemAttributeItems(studyItemId) {
     const conn = await db.connect();
     const sql = `
@@ -833,6 +870,7 @@ module.exports = {
     getStudyItemsBySection,
     selectStudyItems,
     selectStudyItemById,
+    selectStudyItemDetailById,
     selectStudyItemAttributeItems,
     selectStudyItemChronologyItems,
     selectStudyItemAssociationItems,

@@ -25,6 +25,7 @@
       <link rel="stylesheet" href="/styles/parts/footer.css" />
       <link rel="stylesheet" href="/styles/parts/button.css" />
       <link rel="stylesheet" href="/styles/parts/grid.css" />
+      <link rel="stylesheet" href="/styles/parts/study-item-view.css" />
 
 </head>
 
@@ -71,30 +72,30 @@
                         <tr>
                             <th>Cod.</th>
                             <th>Perspectiva Histórica</th>
-                            <th>Categoria Nível 1</th>
-                            <th>Categoria Nível 2</th>
-                            <th>Categoria Nível 3</th>
+                            <th>Categoria (Níveis 1, 2 e 3)</th>
                             <th>Seção</th>
                             <th>Ítem de estudo</th>
                             <th>Opções</th>
                         </tr>
                         <% if (studyItemList.length === 0) { %>
                             <tr>
-                                <td colspan="8" class="text-center">Nenhum item de estudo encontrado para o filtro informado.</td>
+                                <td colspan="6" class="text-center">Nenhum item de estudo encontrado para o filtro informado.</td>
                             </tr>
                         <% } %>
                         <% studyItemList.forEach((item)=> { %>
                             <tr>
                                 <td><%-item.id%></td>
                                 <td><%-item.historical_perspective%></td>
-                                <td><%-item.category_level_1%></td>
-                                <td><%-item.category_level_2%></td>
-                                <td><%-item.category_level_3%></td>
+                                <td class="category-levels">
+                                    <% [item.category_level_1, item.category_level_2, item.category_level_3].filter(Boolean).forEach((level)=> { %>
+                                        <span><%-level%></span>
+                                    <% }) %>
+                                </td>
                                 <td><%-item.section%></td>
                                 <td><%-item.name%></td>
-                                <td class="item-option">
-                                    <a href="/cms-StudyItem-C/<%= item.id %>"><i class="fas fa-pen"></i></a>
-                                    &nbsp;
+                                <td class="item-option item-option-compact">
+                                    <a href="#" data-study-item-view="<%= item.id %>" title="Visualizar"><i class="far fa-eye"></i></a>
+                                    <a href="/cms-StudyItem-C/<%= item.id %>" title="Editar"><i class="fas fa-pen"></i></a>
                                     <form method="post" action="/cms-StudyItem-D/<%= item.id %>" style="display:inline;">
                                         <button type="submit" style="border:0;background:transparent;padding:0;cursor:pointer;" title="Excluir" onclick="return confirm('Deseja excluir este item de estudo?');">
                                             <i class="fas fa-trash-alt"></i>
@@ -114,7 +115,15 @@
               </div>
         <!-- END MODAL -->
 
+        <!-- MODAL VIEW (conteúdo carregado por /scripts/cms-StudyItem-V.js) -->
+            <div class="modal fade" id="ViewStudyItemModal" tabindex="-1" aria-label="Visualizar item de estudo" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable" data-study-item-view-dialog></div>
+            </div>
+        <!-- END MODAL -->
+
     </main>
+
+    <script src="/scripts/cms-StudyItem-V.js"></script>
 
     <%- include('../parts/footer')  %> 
     

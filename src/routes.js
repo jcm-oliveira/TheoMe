@@ -112,6 +112,7 @@ routes.get('/cms-StudyItem-Q', StudyItemController.loadShowPage);
 routes.post('/cms-StudyItem-F', StudyItemController.filterStudyItemPage)
 routes.get('/cms-StudyItem-C', StudyItemController.loadInsertPage);
 routes.get('/cms-StudyItem-C/:id', StudyItemController.loadUpdatePage);
+routes.get('/cms-StudyItem-V/:id', StudyItemController.loadViewPage);
 routes.post('/cms-StudyItem-C', StudyItemController.insertStudyItemPage)
 routes.post('/cms-StudyItem-U/:id', StudyItemController.updateStudyItemPage)
 routes.post('/cms-StudyItem-D/:id', StudyItemController.deleteStudyItemPage)

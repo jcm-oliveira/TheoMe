@@ -18,6 +18,22 @@
     color: #259970;
 }
 
+/* ícones de opção mais discretos e próximos (consulta de item de estudo) */
+.item-option-compact {
+    white-space: nowrap;
+}
+
+.item-option-compact i {
+    font-size: 13px;
+    padding: 0 4px;
+    color: #a3a8a6;
+}
+
+.item-option-compact a:hover i,
+.item-option-compact button:hover i {
+    color: #259970;
+}
+
 .item-option:hover {
     box-shadow: none;  
     transition: 0.2s ease-in;    
@@ -35,6 +51,15 @@
     color:white;
     text-align: center;
     border-radius: 20px;
+}
+
+/* níveis de categoria empilhados (um por linha), em fonte menor e mais leve */
+.category-levels span {
+    display: block;
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 1.3;
+    color: #717976;
 }
 
 /* GRID TO BIBLE READING VIEW*/

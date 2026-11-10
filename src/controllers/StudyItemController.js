@@ -32,6 +32,35 @@ function formatChronologyDate(day, month, year, reference, dateFormat) {
     return [day, month, year, reference].filter(Boolean).join(" ");
 }
 
+// acrescenta as datas já formatadas (início e, para período, fim) a cada registro de cronologia
+function withChronologyLabels(chronologyItems) {
+    return chronologyItems.map((item) => {
+        const startLabel = formatChronologyDate(
+            item.startDay,
+            item.startMonth,
+            item.startYear,
+            item.startReference,
+            item.dateFormat
+        );
+
+        const endLabel = item.registerType === "Período"
+            ? formatChronologyDate(
+                item.endDay,
+                item.endMonth,
+                item.endYear,
+                item.endReference,
+                item.dateFormat
+            )
+            : null;
+
+        return {
+            ...item,
+            startLabel,
+            endLabel,
+        };
+    });
+}
+
 async function loadFormDependencies() {
     const [historicalPerspectives] = await StudyItem.filterSelectHistoricalPerspectives();
     const [categoryLevel1List] = await StudyItem.filterSelectCategoryLevel1();
@@ -207,31 +236,7 @@ module.exports = {
         const [initialHierarchyItems] = await StudyItem.selectStudyItemHierarchyItems(studyItemId);
         const [initialBibleMarkupItems] = await StudyItem.selectStudyItemBibleMarkupItems(studyItemId);
 
-        const initialChronologyItems = chronologyItemsRaw.map((item) => {
-            const startLabel = formatChronologyDate(
-                item.startDay,
-                item.startMonth,
-                item.startYear,
-                item.startReference,
-                item.dateFormat
-            );
-
-            const endLabel = item.registerType === "Período"
-                ? formatChronologyDate(
-                    item.endDay,
-                    item.endMonth,
-                    item.endYear,
-                    item.endReference,
-                    item.dateFormat
-                )
-                : null;
-
-            return {
-                ...item,
-                startLabel,
-                endLabel,
-            };
-        });
+        const initialChronologyItems = withChronologyLabels(chronologyItemsRaw);
 
         return res.render("../views/cms/cms-StudyItem-C", {
             ...dependencies,
@@ -246,6 +251,37 @@ module.exports = {
             initialHierarchyItems,
             initialBibleMarkupItems,
         });
+    },
+
+    // pop-up de visualização (somente leitura): devolve só o conteúdo do modal
+    async loadViewPage(req, res) {
+        try {
+            const studyItemId = req.params.id;
+            const [studyItemSelect] = await StudyItem.selectStudyItemDetailById(studyItemId);
+            const studyItem = studyItemSelect[0];
+
+            if (!studyItem) {
+                return res.status(404).render("../views/cms/cms-StudyItem-V", { studyItem: null });
+            }
+
+            const [attributeItems] = await StudyItem.selectStudyItemAttributeItems(studyItemId);
+            const [chronologyItemsRaw] = await StudyItem.selectStudyItemChronologyItems(studyItemId);
+            const [associationItems] = await StudyItem.selectStudyItemAssociationItems(studyItemId);
+            const [hierarchyItems] = await StudyItem.selectStudyItemHierarchyItems(studyItemId);
+            const [bibleMarkupItems] = await StudyItem.selectStudyItemBibleMarkupItems(studyItemId);
+
+            return res.render("../views/cms/cms-StudyItem-V", {
+                studyItem,
+                attributeItems,
+                chronologyItems: withChronologyLabels(chronologyItemsRaw),
+                associationItems,
+                hierarchyItems,
+                bibleMarkupItems,
+            });
+        } catch (error) {
+            console.error("StudyItem.view:", error.code || "", error.message);
+            return res.status(500).send("Erro ao carregar o item de estudo.");
+        }
     },
 
     async historicalPerspectiveListener(req, res) {
