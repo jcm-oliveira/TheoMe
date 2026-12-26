@@ -1,4 +1,5 @@
 const StudyItem = require("../model/StudyItemModel");
+const studyItemList = require("../helpers/studyItemList");
 
 function parseCollectionJson(payload) {
     if (!payload) {
@@ -20,6 +21,94 @@ function readSaveError(query) {
 
 function saveErrorQuery(error) {
     return "?erro=" + encodeURIComponent(String(error.code || "ERRO").replace(/[^A-Z0-9_]/gi, "").toUpperCase().slice(0, 40) || "ERRO");
+}
+
+// o formulário envia por fetch e espera JSON, para não perder o que foi digitado se a gravação falhar;
+// um envio comum do navegador continua sendo redirecionado
+function wantsJson(req) {
+    return req.accepts(["html", "json"]) === "json";
+}
+
+// filtro da consulta de onde a pessoa veio, para voltar à mesma lista
+function returnQuery(value) {
+    return studyItemList.returnUrl(value).split("?")[1] || "";
+}
+
+function respondSaved(req, res) {
+    let redirect = studyItemList.returnUrl(req.body.retorno, "salvo");
+    if (req.body.submitAction === "saveNew") {
+        const params = new URLSearchParams();
+        if (/^\d+$/.test(String(req.body.id_Section || ""))) {
+            params.set("secao", req.body.id_Section);
+        }
+        const listQuery = returnQuery(req.body.retorno);
+        if (listQuery) {
+            params.set("retorno", listQuery);
+        }
+        redirect = "/cms-StudyItem-C" + (params.toString() ? "?" + params : "");
+    }
+    return wantsJson(req) ? res.json({ redirect }) : res.redirect(redirect);
+}
+
+function respondSaveError(req, res, error, formUrl) {
+    const query = saveErrorQuery(error);
+    return wantsJson(req)
+        ? res.status(500).json({ code: new URLSearchParams(query).get("erro") })
+        : res.redirect(formUrl + query);
+}
+
+// uma opção por seção, com o caminho completo: a seção já determina os quatro níveis acima dela.
+// Seções com algum nível superior inativo ou excluído ficam de fora.
+function buildClassificationOptions({ historicalPerspectives, categoryLevel1List, categoryLevel2List, categoryLevel3List, sectionList }) {
+    const byId = (list) => new Map(list.map((item) => [Number(item.id), item]));
+    const perspectives = byId(historicalPerspectives);
+    const levels1 = byId(categoryLevel1List);
+    const levels2 = byId(categoryLevel2List);
+    const levels3 = byId(categoryLevel3List);
+
+    return sectionList.flatMap((section) => {
+        const level3 = levels3.get(Number(section.id_category_level_3));
+        const level2 = level3 && levels2.get(Number(level3.id_category_level_2));
+        const level1 = level2 && levels1.get(Number(level2.id_category_level_1));
+        const perspective = level1 && perspectives.get(Number(level1.id_historical_perspective));
+        if (!perspective) {
+            return [];
+        }
+        return [{
+            idSection: section.id,
+            sectionName: section.name,
+            idHistoricalPerspective: perspective.id,
+            historicalPerspectiveName: perspective.name,
+            idCategoryLevel1: level1.id,
+            categoryLevel1Name: level1.name,
+            idCategoryLevel2: level2.id,
+            categoryLevel2Name: level2.name,
+            idCategoryLevel3: level3.id,
+            categoryLevel3Name: level3.name,
+        }];
+    });
+}
+
+// dados que o script da tela usa nas buscas, só com os campos necessários
+function buildPageData(dependencies, extra) {
+    const typeNames = new Map(dependencies.attributeTypes.map((type) => [Number(type.id), type.name]));
+    return {
+        classifications: buildClassificationOptions(dependencies),
+        attributes: dependencies.attributes
+            .filter((item) => typeNames.has(Number(item.id_attribute_type)))
+            .map((item) => ({
+                idAttribute: item.id,
+                attributeName: item.name,
+                idAttributeType: item.id_attribute_type,
+                attributeTypeName: typeNames.get(Number(item.id_attribute_type)),
+            })),
+        studyItems: dependencies.studyItems.map((item) => ({ id: item.id, name: item.name, idSection: item.id_section })),
+        books: dependencies.books.map((book) => ({ id: book.id, name: book.name, abbreviation: book.abbreviation || null })),
+        studyItemId: null,
+        currentClassification: null,
+        preselectedSectionId: null,
+        ...extra,
+    };
 }
 
 function formatChronologyDate(day, month, year, reference, dateFormat) {
@@ -97,107 +186,74 @@ async function loadFormDependencies() {
     };
 }
 
+const LIST_NOTICES = Object.assign(Object.create(null), {
+    salvo: { type: "success", text: "Item de estudo salvo." },
+    excluido: { type: "success", text: "Item de estudo excluído." },
+    "erro-exclusao": { type: "danger", text: "O item de estudo não foi excluído por um erro no servidor. Tente novamente." },
+});
+
+// listas de localização do filtro: cada nível só tem opções depois que o anterior é escolhido.
+// Um valor que não pertence ao nível anterior sai do filtro, junto com os níveis abaixo dele.
+async function loadLocationFilters(list) {
+    const loaders = {
+        continente: () => StudyItem.filterSelectContinents(),
+        pais: (id) => StudyItem.getCountriesByContinent(id),
+        regiao: (id) => StudyItem.getRegionsByCountry(id),
+        estado: (id) => StudyItem.getStatesByRegion(id),
+        cidade: (id) => StudyItem.getCitiesByState(id),
+    };
+    const locations = [];
+    let parent = null;
+    for (const key of studyItemList.LOCATION_KEYS) {
+        const canLoad = key === "continente" || parent;
+        const [options] = canLoad ? await loaders[key](parent && parent.id) : [[]];
+        const selected = options.find((item) => String(item.id) === list[key]) || null;
+        if (!selected) {
+            delete list[key];
+        }
+        locations.push({ key, label: studyItemList.LOCATION_LABELS[key], options, selected });
+        parent = selected;
+    }
+    return locations;
+}
+
 module.exports = {
     async loadShowPage(req, res) {
-        const filterStatus = {
-            status: "%",
-            language: "%",
-            search: "",
-            historicalPerspectiveFilter: "%",
-            categoryLevel1Filter: "%",
-            categoryLevel2Filter: "%",
-            categoryLevel3Filter: "%",
-            sectionFilter: "%",
-            continentFilter: "%",
-            countryFilter: "%",
-            regionFilter: "%",
-            stateFilter: "%",
-            cityFilter: "%",
-        };
-        const [historicalPerspectives] = await StudyItem.filterSelectHistoricalPerspectives();
-        const [categoryLevel1List] = await StudyItem.filterSelectCategoryLevel1();
-        const [categoryLevel2List] = await StudyItem.filterSelectCategoryLevel2();
-        const [categoryLevel3List] = await StudyItem.filterSelectCategoryLevel3();
-        const [sectionList] = await StudyItem.filterSelectSection();
-        const [continents] = await StudyItem.filterSelectContinents();
-        const [countries] = await StudyItem.filterSelectCountries();
-        const [regions] = await StudyItem.filterSelectRegions();
-        const [states] = await StudyItem.filterSelectStates();
-        const [cities] = await StudyItem.filterSelectCities();
-        const [studyItemList] = await StudyItem.selectStudyItems(filterStatus);
-
-        return res.render("../views/cms/cms-StudyItem-Q", {
-            studyItemList,
-            filterStatus,
-            historicalPerspectives,
-            categoryLevel1List,
-            categoryLevel2List,
-            categoryLevel3List,
-            sectionList,
-            continents,
-            countries,
-            regions,
-            states,
-            cities,
-        });
-    },
-
-    async filterStudyItemPage(req, res) {
-        const mapToLike = (value) => {
-            if (value === undefined || value === null || value === "" || value === "0" || value === "2") {
-                return "%";
-            }
-            return value;
-        };
-
-        const mapStatusToLike = (value) => {
-            if (value === undefined || value === null || value === "" || value === "2") {
-                return "%";
-            }
-            return value;
-        };
-
-        const filterStatus = {
-            status: mapStatusToLike(req.body.filterStatus),
-            language: mapToLike(req.body.filterLanguage),
-            search: req.body.filterSearch ? req.body.filterSearch.trim() : "",
-            historicalPerspectiveFilter: mapToLike(req.body.historicalPerspectiveFilter),
-            categoryLevel1Filter: mapToLike(req.body.categoryLevel1Filter),
-            categoryLevel2Filter: mapToLike(req.body.categoryLevel2Filter),
-            categoryLevel3Filter: mapToLike(req.body.categoryLevel3Filter),
-            sectionFilter: mapToLike(req.body.sectionFilter),
-            continentFilter: mapToLike(req.body.continentFilter),
-            countryFilter: mapToLike(req.body.countryFilter),
-            regionFilter: mapToLike(req.body.regionFilter),
-            stateFilter: mapToLike(req.body.stateFilter),
-            cityFilter: mapToLike(req.body.cityFilter),
-        };
+        const list = studyItemList.parseListQuery(req.query);
 
         const [historicalPerspectives] = await StudyItem.filterSelectHistoricalPerspectives();
         const [categoryLevel1List] = await StudyItem.filterSelectCategoryLevel1();
         const [categoryLevel2List] = await StudyItem.filterSelectCategoryLevel2();
         const [categoryLevel3List] = await StudyItem.filterSelectCategoryLevel3();
         const [sectionList] = await StudyItem.filterSelectSection();
-        const [continents] = await StudyItem.filterSelectContinents();
-        const [countries] = await StudyItem.filterSelectCountries();
-        const [regions] = await StudyItem.filterSelectRegions();
-        const [states] = await StudyItem.filterSelectStates();
-        const [cities] = await StudyItem.filterSelectCities();
-        const [studyItemList] = await StudyItem.selectStudyItems(filterStatus);
+        const classificationOptions = studyItemList.buildClassificationFilterOptions(buildClassificationOptions({
+            historicalPerspectives, categoryLevel1List, categoryLevel2List, categoryLevel3List, sectionList,
+        }));
+
+        const locations = await loadLocationFilters(list);
+
+        const total = await StudyItem.countStudyItems(list);
+        const totalPages = Math.max(1, Math.ceil(total / studyItemList.ITEMS_PER_PAGE));
+        const page = Math.min(Number(list.pagina || 1), totalPages);
+        const offset = (page - 1) * studyItemList.ITEMS_PER_PAGE;
+        const [items] = await StudyItem.selectStudyItems(list, studyItemList.ITEMS_PER_PAGE, offset);
 
         return res.render("../views/cms/cms-StudyItem-Q", {
-            studyItemList,
-            filterStatus,
-            historicalPerspectives,
-            categoryLevel1List,
-            categoryLevel2List,
-            categoryLevel3List,
-            sectionList,
-            continents,
-            countries,
-            regions,
-            states,
-            cities,
+            list,
+            items,
+            total,
+            page,
+            totalPages,
+            firstItem: offset + 1,
+            pages: studyItemList.pageNumbers(page, totalPages),
+            classificationOptions,
+            locations,
+            chips: studyItemList.buildFilterChips(list, classificationOptions, locations),
+            statusLabels: studyItemList.STATUS_LABELS,
+            languageLabels: studyItemList.LANGUAGE_LABELS,
+            listUrl: (changes) => studyItemList.listUrl(list, changes),
+            listQuery: studyItemList.listUrl(list).split("?")[1] || "",
+            notice: LIST_NOTICES[req.query.aviso] || null,
         });
     },
 
@@ -208,9 +264,14 @@ module.exports = {
         return res.render("../views/cms/cms-StudyItem-C", {
             ...dependencies,
             nextStudyItemCode,
+            // "Salvar e Novo" volta com a seção do item anterior já escolhida
+            pageData: buildPageData(dependencies, {
+                preselectedSectionId: /^\d+$/.test(req.query.secao) ? Number(req.query.secao) : null,
+            }),
             formMode: "create",
             formAction: "/cms-StudyItem-C",
             saveError: readSaveError(req.query),
+            listQuery: returnQuery(req.query.retorno),
             studyItem: null,
             initialAttributeItems: [],
             initialChronologyItems: [],
@@ -238,12 +299,29 @@ module.exports = {
 
         const initialChronologyItems = withChronologyLabels(chronologyItemsRaw);
 
+        const [studyItemDetail] = await StudyItem.selectStudyItemDetailById(studyItemId);
+        const detail = studyItemDetail[0] || {};
+        const currentClassification = {
+            idSection: studyItem.id_section,
+            sectionName: detail.section,
+            idHistoricalPerspective: studyItem.id_historical_perspective,
+            historicalPerspectiveName: detail.historical_perspective,
+            idCategoryLevel1: studyItem.id_category_level_1,
+            categoryLevel1Name: detail.category_level_1,
+            idCategoryLevel2: studyItem.id_category_level_2,
+            categoryLevel2Name: detail.category_level_2,
+            idCategoryLevel3: studyItem.id_category_level_3,
+            categoryLevel3Name: detail.category_level_3,
+        };
+
         return res.render("../views/cms/cms-StudyItem-C", {
             ...dependencies,
             nextStudyItemCode: studyItem.id,
+            pageData: buildPageData(dependencies, { studyItemId: studyItem.id, currentClassification }),
             formMode: "update",
             formAction: `/cms-StudyItem-U/${studyItemId}`,
             saveError: readSaveError(req.query),
+            listQuery: returnQuery(req.query.retorno),
             studyItem,
             initialAttributeItems,
             initialChronologyItems,
@@ -385,14 +463,10 @@ module.exports = {
                 bibleMarkupItems,
             });
 
-            if (req.body.submitAction === "saveNew") {
-                return res.redirect("/cms-StudyItem-C");
-            }
-
-            return res.redirect("/cms-StudyItem-Q");
+            return respondSaved(req, res);
         } catch (error) {
             console.error("StudyItem.insert:", error.code || "", error.message);
-            return res.redirect("/cms-StudyItem-C" + saveErrorQuery(error));
+            return respondSaveError(req, res, error, "/cms-StudyItem-C");
         }
     },
 
@@ -428,14 +502,10 @@ module.exports = {
                 bibleMarkupItems,
             });
 
-            if (req.body.submitAction === "saveNew") {
-                return res.redirect("/cms-StudyItem-C");
-            }
-
-            return res.redirect("/cms-StudyItem-Q");
+            return respondSaved(req, res);
         } catch (error) {
             console.error("StudyItem.update:", error.code || "", error.message);
-            return res.redirect(`/cms-StudyItem-C/${studyItemId}` + saveErrorQuery(error));
+            return respondSaveError(req, res, error, `/cms-StudyItem-C/${studyItemId}`);
         }
     },
 
@@ -445,8 +515,8 @@ module.exports = {
             await StudyItem.deleteStudyItem(studyItemId);
         } catch (error) {
             console.error("StudyItem.delete:", error.code || "", error.message);
-            return res.redirect("/cms-StudyItem-Q");
+            return res.redirect(studyItemList.returnUrl(req.body.retorno, "erro-exclusao"));
         }
-        return res.redirect("/cms-StudyItem-Q");
+        return res.redirect(studyItemList.returnUrl(req.body.retorno, "excluido"));
     },
 };

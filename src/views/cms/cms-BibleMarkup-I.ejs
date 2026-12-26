@@ -40,34 +40,16 @@
       </div>
       <div class="modal-body">
         <form>
-         
-
-          <div class="row">
-            <div class="col-md-6">
-                <label for="" class="form-label">Livro</label>
-              <select id="bibleMarkupBook" class="form-control">
-                    <option value=""data-default disabled selected></option>
-                <% books.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-                </select>
-            </div>                                      
-            <div class="col-md-2">
-                        <label for="" form-label>Capítulo</label>
-                  <input class="form-control" type="text" id="bibleMarkupChapter" name="capitulo" autofocus required>
-                    </div>
-            <div class="col-md-2">
-                        <label for="" form-label>Verso Inicial</label>
-                  <input class="form-control" type="text" id="bibleMarkupVerseStart" name="versoInicial" autofocus required>
-                    </div>
-            <div class="col-md-2">
-                        <label for="" form-label>Verso Final</label>
-                  <input class="form-control" type="text" id="bibleMarkupVerseEnd" name="versoFinal" autofocus required>
-                    </div>            
-
-        </div>
-
-
+          <div class="form-group">
+            <label for="bibleMarkupReference">Referência</label>
+            <input type="text" id="bibleMarkupReference" class="form-control" list="bibleMarkupBooks" placeholder="Êx 14:21-31" autocomplete="off" aria-describedby="bibleMarkupPreview">
+            <datalist id="bibleMarkupBooks">
+              <% books.forEach((item) => { %>
+                <option value="<%= item.name %> "></option>
+              <% }) %>
+            </datalist>
+            <small id="bibleMarkupPreview" class="form-text text-muted" role="status"></small>
+          </div>
         </form>
       </div>
       <div class="modal-footer">

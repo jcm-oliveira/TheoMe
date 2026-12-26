@@ -26,6 +26,11 @@
                 throw new Error("HTTP " + response.status);
             }
             dialog.innerHTML = await response.text();
+            // "Editar" leva o filtro da consulta, para voltar à mesma lista
+            const editLink = dialog.querySelector("[data-study-item-edit]");
+            if (editLink && modal.dataset.listQuery) {
+                editLink.href += "?retorno=" + encodeURIComponent(modal.dataset.listQuery);
+            }
         } catch (error) {
             dialog.innerHTML = '<div class="modal-content"><div class="modal-body">'
                 + '<div class="alert alert-danger mb-0">Não foi possível carregar o item de estudo. Tente novamente.</div>'

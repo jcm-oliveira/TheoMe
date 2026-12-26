@@ -38,70 +38,70 @@
         </button>
       </div>
       <div class="modal-body">
-        <form id="form-attribute-modal" onsubmit="return false;">
-        
-          
-            <div class="col-md-14">
-              <label for="" class="form-label">Tipo de Atributo</label>
-              <select id="modalAttributeType" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% attributeTypes.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
+        <form>
+          <div class="form-group">
+            <label for="modalAttribute">Atributo</label>
+            <select id="modalAttribute" placeholder="Digite o atributo ou o tipo"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="modalAttributeDescription">Descrição</label>
+            <textarea id="modalAttributeDescription" class="form-control" rows="5"></textarea>
+          </div>
+
+          <div id="mediaButtons" class="form-group">
+            <button type="button" class="btn btn-outline-secondary" data-media-open="figure"><i class="fas fa-image"></i> Adicionar figura</button>
+            <button type="button" class="btn btn-outline-secondary" data-media-open="video"><i class="fas fa-video"></i> Adicionar vídeo</button>
+          </div>
+
+          <%
+            const mediaPanels = [
+              { key: "figure", title: "Figura", artigo: "a figura", icon: "fa-image" },
+              { key: "video", title: "Vídeo", artigo: "o vídeo", icon: "fa-video" },
+            ];
+          %>
+          <% mediaPanels.forEach((media) => { %>
+            <div class="media-panel d-none" data-media-panel="<%= media.key %>">
+              <div class="media-panel-header">
+                <strong><%= media.title %></strong>
+                <button type="button" class="btn btn-link btn-sm" data-media-remove="<%= media.key %>">Remover <%= media.artigo %></button>
+              </div>
+
+              <% if (media.key === "figure") { %>
+                <label for="modalAttributeImageFile">Arquivo da imagem</label>
+                <input class="form-control-file" type="file" id="modalAttributeImageFile" accept="image/*">
+                <div id="modalAttributeImageStatus" class="small text-muted mt-1" role="status"></div>
+                <img id="modalAttributeImagePreview" class="media-preview d-none" alt="Prévia da figura">
+              <% } else { %>
+                <label for="modalAttributeVideo">Endereço do vídeo (URL)</label>
+                <input type="url" id="modalAttributeVideo" class="form-control" maxlength="255" placeholder="https://">
+              <% } %>
+
+              <fieldset class="layout-picker">
+                <legend>Posição d<%= media.artigo %></legend>
+                <%# os valores são os textos já gravados no banco %>
+                <% [
+                  { value: media.title + " acima e texto abaixo", shape: "media-top", label: "Acima" },
+                  { value: "Texto acima e " + media.title.toLowerCase() + " abaixo", shape: "media-bottom", label: "Abaixo" },
+                  { value: media.title + " a esquerda e texto a direita", shape: "media-left", label: "À esquerda" },
+                  { value: media.title + " a direita e texto a esquerda", shape: "media-right", label: "À direita" },
+                ].forEach((layout) => { %>
+                  <label class="layout-option" title="<%= layout.value %>">
+                    <input type="radio" name="<%= media.key %>Layout" value="<%= layout.value %>">
+                    <span class="layout-thumb <%= layout.shape %>" aria-hidden="true">
+                      <span class="layout-media"><i class="fas <%= media.icon %>"></i></span>
+                      <span class="layout-text"></span>
+                    </span>
+                    <span><%= layout.label %></span>
+                  </label>
                 <% }) %>
-              </select>
-            </div>        
-         
-            <div class="col-md-14">
-              <label for="" class="form-label">Atributo</label>
-              <select id="modalAttribute" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% attributes.forEach((item)=> { %>
-                  <option value="<%-item.id%>" data-attribute-type-id="<%-item.id_attribute_type%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>        
-
-            <div class="col-md-14">
-                <label for="" class="form-label">Descrição</label>
-              <textarea id="modalAttributeDescription" class="form-control"></textarea>
+              </fieldset>
             </div>
-
-            <div class="cod-mb-14">
-              <label for="modalAttributeImageFile" class="form-label">Figura</label>
-              <input class="form-control" type="file" id="modalAttributeImageFile" accept="image/*">
-              <input class="form-control mt-2" type="text" id="modalAttributeImage" readonly placeholder="Nenhuma imagem enviada">
-            </div>
-
-            <div class="col-md-14">
-              <label for="modalFigureLayout" class="form-label">Layout figura</label>
-              <select id="modalFigureLayout" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <option value="Figura a esquerda e texto a direita">Figura a esquerda e texto a direita</option>
-                <option value="Figura a direita e texto a esquerda">Figura a direita e texto a esquerda</option>
-                <option value="Texto acima e figura abaixo">Texto acima e figura abaixo</option>
-                <option value="Figura acima e texto abaixo">Figura acima e texto abaixo</option>
-              </select>
-            </div>
-
-            <div class="col-md-14">
-                <label for="" class="form-label">Vídeo (URL)</label>
-              <input type="text" id="modalAttributeVideo" class="form-control">
-            </div>
-
-            <div class="col-md-14">
-              <label for="modalVideoLayout" class="form-label">Layout vídeo</label>
-              <select id="modalVideoLayout" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <option value="Vídeo a esquerda e texto a direita">Vídeo a esquerda e texto a direita</option>
-                <option value="Vídeo a direita e texto a esquerda">Vídeo a direita e texto a esquerda</option>
-                <option value="Texto acima e vídeo abaixo">Texto acima e vídeo abaixo</option>
-                <option value="Vídeo acima e texto abaixo">Vídeo acima e texto abaixo</option>
-              </select>
-            </div>
-        
+          <% }) %>
         </form>
       </div>
       <div class="modal-footer">
+        <button type="button" class="btn btn-outline-success" id="btnInsertAttributeAndNew">Inserir e adicionar outro</button>
         <button type="button" class="btn btn-success" id="btnInsertAttribute">Inserir</button>
         <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
         

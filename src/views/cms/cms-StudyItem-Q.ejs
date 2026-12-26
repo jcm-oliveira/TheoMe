@@ -18,7 +18,7 @@
       rel="stylesheet"/>
    <!-- icons -->
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.css">
-    
+
     <!-- bootstrap customization -->
       <link rel="stylesheet" href="/styles/parts/main.css" />
       <link rel="stylesheet" href="/styles/parts/header.css" />
@@ -26,11 +26,13 @@
       <link rel="stylesheet" href="/styles/parts/button.css" />
       <link rel="stylesheet" href="/styles/parts/grid.css" />
       <link rel="stylesheet" href="/styles/parts/study-item-view.css" />
+      <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap4.min.css" />
+      <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-Q.css" />
 
 </head>
 
 <body>
-    
+
  <!-- jQuery first, then Popper.js, then Bootstrap JS -->
  <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
@@ -38,93 +40,215 @@
 
 
     <%- include('../parts/header')  %>
-  
-    <%- include('../parts/navbar')  %>    
-   
+
+    <%- include('../parts/navbar')  %>
+
+    <%
+        // leva o filtro atual para o cadastro, para voltar à mesma lista
+        const returnParam = listQuery ? "?retorno=" + encodeURIComponent(listQuery) : "";
+        const moreFiltersCount = (list.idioma ? 1 : 0) + locations.filter((location) => location.selected).length;
+        const sortField = list.ordem || "codigo";
+        const sortDirection = list.ordem ? list.sentido : "desc";
+        const sortHeader = (field) => {
+            const active = sortField === field;
+            const next = active && sortDirection === "asc" ? "desc" : "asc";
+            return {
+                aria: !active ? "none" : sortDirection === "asc" ? "ascending" : "descending",
+                icon: !active ? "fa-sort" : sortDirection === "asc" ? "fa-sort-up" : "fa-sort-down",
+                url: listUrl({ ordem: field, sentido: next, pagina: null }),
+            };
+        };
+    %>
+
     <main>
-        <h1>Consultar - Item de Estudo</h1>
-
-        <div class="barbutton">
-
-            <a href="/cms-StudyItem-C">
-              <div class="button-frame">
-                  <button class="btn btn-success"><i class="fas fa-plus"></i></button>
-              </div>
-            </a>
-        
-            <a href="#">
-              <div class="button-frame">
-                  <button class="btn btn-secondary" data-toggle="modal" data-target="#FilterStudyItemModal"><i class="fas fa-filter"></i></button>
-              </div>
-            </a>
-        
-            <a href="#">
-              <div class="button-frame">
-                  <button class="btn btn-secondary"><i class="fas fa-print"></i></button>
-              </div>
-            </a>
-        
-        </div>
-        
-        <div class="routine-table">
-            <table class="table table-bordered table-striped table-sm table-hover">
-             
-                        <tr>
-                            <th>Cod.</th>
-                            <th>Perspectiva Histórica</th>
-                            <th>Categoria (Níveis 1, 2 e 3)</th>
-                            <th>Seção</th>
-                            <th>Ítem de estudo</th>
-                            <th>Opções</th>
-                        </tr>
-                        <% if (studyItemList.length === 0) { %>
-                            <tr>
-                                <td colspan="6" class="text-center">Nenhum item de estudo encontrado para o filtro informado.</td>
-                            </tr>
-                        <% } %>
-                        <% studyItemList.forEach((item)=> { %>
-                            <tr>
-                                <td><%-item.id%></td>
-                                <td><%-item.historical_perspective%></td>
-                                <td class="category-levels">
-                                    <% [item.category_level_1, item.category_level_2, item.category_level_3].filter(Boolean).forEach((level)=> { %>
-                                        <span><%-level%></span>
-                                    <% }) %>
-                                </td>
-                                <td><%-item.section%></td>
-                                <td><%-item.name%></td>
-                                <td class="item-option item-option-compact">
-                                    <a href="#" data-study-item-view="<%= item.id %>" title="Visualizar"><i class="far fa-eye"></i></a>
-                                    <a href="/cms-StudyItem-C/<%= item.id %>" title="Editar"><i class="fas fa-pen"></i></a>
-                                    <form method="post" action="/cms-StudyItem-D/<%= item.id %>" style="display:inline;">
-                                        <button type="submit" style="border:0;background:transparent;padding:0;cursor:pointer;" title="Excluir" onclick="return confirm('Deseja excluir este item de estudo?');">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <% }) %>
-                    </table>
+        <div class="list-header">
+            <h1>Consultar - Item de Estudo</h1>
+            <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>"><i class="fas fa-plus"></i> Novo item</a>
         </div>
 
-        <!-- TRIGGER MODAL FILTER -->
-            <div class="modal fade" id="FilterStudyItemModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                    <%- include('cms-StudyItem-F')  %>   
+        <% if (notice) { %>
+            <div class="alert alert-<%= notice.type %>" role="alert" data-list-notice><%= notice.text %></div>
+        <% } %>
+
+<!-- FILTROS -->
+        <form id="studyItemFilterForm" method="get" action="/cms-StudyItem-Q" role="search" autocomplete="off">
+            <% if (list.ordem) { %>
+                <input type="hidden" name="ordem" value="<%= list.ordem %>">
+                <input type="hidden" name="sentido" value="<%= list.sentido %>">
+            <% } %>
+
+            <div class="filter-bar">
+                <div class="filter-search">
+                    <label for="filterSearch">Pesquisar</label>
+                    <div class="input-group">
+                        <input type="search" id="filterSearch" name="q" class="form-control" maxlength="255" placeholder="Nome ou código" value="<%= list.q || "" %>">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="submit" title="Pesquisar" aria-label="Pesquisar"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
                 </div>
-              </div>
-        <!-- END MODAL -->
+                <div class="filter-classification">
+                    <label for="filterClassification">Classificação</label>
+                    <select id="filterClassification" name="classificacao" placeholder="Qualquer nível">
+                        <option value=""></option>
+                        <% classificationOptions.forEach((option) => { %>
+                            <option value="<%= option.value %>" data-path="<%= option.path %>" <%= option.value === list.classificacao ? "selected" : "" %>><%= option.name %></option>
+                        <% }) %>
+                        <% if (list.classificacao && !classificationOptions.some((option) => option.value === list.classificacao)) { %>
+                            <option value="<%= list.classificacao %>" selected>Classificação indisponível</option>
+                        <% } %>
+                    </select>
+                </div>
+                <div class="filter-status">
+                    <label for="filterStatus">Status</label>
+                    <select id="filterStatus" name="status" class="form-control" data-auto-submit>
+                        <option value="">Todos</option>
+                        <% ["1", "0"].forEach((status) => { %>
+                            <option value="<%= status %>" <%= list.status === status ? "selected" : "" %>><%= statusLabels[status] %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <details class="more-filters" <%= moreFiltersCount > 0 ? "open" : "" %>>
+                <summary>Mais filtros<% if (moreFiltersCount > 0) { %> <span class="badge badge-secondary"><%= moreFiltersCount %></span><% } %></summary>
+                <div class="more-filters-grid">
+                    <div>
+                        <label for="filterLanguage">Idioma</label>
+                        <select id="filterLanguage" name="idioma" class="form-control" data-auto-submit>
+                            <option value="">Todos</option>
+                            <% Object.keys(languageLabels).forEach((language) => { %>
+                                <option value="<%= language %>" <%= list.idioma === language ? "selected" : "" %>><%= languageLabels[language] %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <% locations.forEach((location) => { %>
+                        <div>
+                            <label for="filter-<%= location.key %>"><%= location.label %></label>
+                            <select id="filter-<%= location.key %>" name="<%= location.key %>" class="form-control" data-auto-submit <%= location.options.length === 0 ? "disabled" : "" %>>
+                                <option value="">Todos</option>
+                                <% location.options.forEach((option) => { %>
+                                    <option value="<%= option.id %>" <%= location.selected && location.selected.id === option.id ? "selected" : "" %>><%= option.name %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                    <% }) %>
+                </div>
+            </details>
+        </form>
+
+        <% if (chips.length > 0) { %>
+            <div class="active-filters">
+                <span>Filtros:</span>
+                <% chips.forEach((chip) => { %>
+                    <a class="filter-chip" href="<%= chip.url %>" title="Remover filtro" aria-label="Remover filtro <%= chip.label %>"><span><%= chip.label %></span> <i class="fas fa-times" aria-hidden="true"></i></a>
+                <% }) %>
+                <a class="clear-filters" href="/cms-StudyItem-Q">Limpar tudo</a>
+            </div>
+        <% } %>
+
+<!-- RESULTADOS -->
+        <% if (items.length === 0) { %>
+            <div class="empty-list">
+                <% if (chips.length > 0) { %>
+                    <p>Nenhum item de estudo encontrado com esses filtros.</p>
+                    <a class="btn btn-outline-secondary" href="/cms-StudyItem-Q">Limpar filtros</a>
+                <% } else { %>
+                    <p>Ainda não há itens de estudo cadastrados.</p>
+                <% } %>
+                <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>"><i class="fas fa-plus"></i> Novo item</a>
+            </div>
+        <% } else { %>
+            <table class="table table-hover study-item-table">
+                <thead>
+                    <tr>
+                        <% [["codigo", "Cód.", "col-code"], ["nome", "Item de estudo", ""]].forEach(([field, label, className]) => { const sort = sortHeader(field); %>
+                            <th scope="col" class="<%= className %>" aria-sort="<%= sort.aria %>"><a href="<%= sort.url %>"><%= label %> <i class="fas <%= sort.icon %>" aria-hidden="true"></i></a></th>
+                        <% }) %>
+                        <th scope="col" class="col-status">Status</th>
+                        <th scope="col" class="col-language">Idioma</th>
+                        <th scope="col" class="col-options">Opções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% items.forEach((item) => { %>
+                        <tr>
+                            <td class="col-code"><%= item.id %></td>
+                            <td>
+                                <button type="button" class="item-name" data-study-item-view="<%= item.id %>" title="Visualizar"><%= item.name %></button>
+                                <div class="view-path"><%= [item.historical_perspective, item.category_level_1, item.category_level_2, item.category_level_3, item.section].filter(Boolean).join(" › ") %></div>
+                            </td>
+                            <td class="col-status"><span class="view-pill <%= Number(item.status) === 1 ? "is-active" : "is-inactive" %>"><%= statusLabels[Number(item.status)] %></span></td>
+                            <td class="col-language"><%= languageLabels[item.language] || item.language %></td>
+                            <td class="col-options">
+                                <a class="row-action" href="/cms-StudyItem-C/<%= item.id %><%= returnParam %>" title="Editar" aria-label="Editar <%= item.name %>"><i class="fas fa-pen"></i></a>
+                                <button type="button" class="row-action" data-study-item-delete="<%= item.id %>" data-name="<%= item.name %>" title="Excluir" aria-label="Excluir <%= item.name %>"><i class="fas fa-trash-alt"></i></button>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+
+            <div class="pagination-bar">
+                <span>Mostrando <b><%= firstItem %>–<%= firstItem + items.length - 1 %></b> de <b><%= total %></b></span>
+                <% if (totalPages > 1) { %>
+                    <nav aria-label="Páginas">
+                        <ul class="pagination">
+                            <li class="page-item <%= page === 1 ? "disabled" : "" %>">
+                                <% if (page === 1) { %><span class="page-link">‹</span><% } else { %><a class="page-link" href="<%= listUrl({ pagina: page - 1 }) %>" aria-label="Página anterior">‹</a><% } %>
+                            </li>
+                            <% pages.forEach((number) => { %>
+                                <% if (number === null) { %>
+                                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                                <% } else if (number === page) { %>
+                                    <li class="page-item active" aria-current="page"><span class="page-link"><%= number %></span></li>
+                                <% } else { %>
+                                    <li class="page-item"><a class="page-link" href="<%= listUrl({ pagina: number }) %>"><%= number %></a></li>
+                                <% } %>
+                            <% }) %>
+                            <li class="page-item <%= page === totalPages ? "disabled" : "" %>">
+                                <% if (page === totalPages) { %><span class="page-link">›</span><% } else { %><a class="page-link" href="<%= listUrl({ pagina: page + 1 }) %>" aria-label="Próxima página">›</a><% } %>
+                            </li>
+                        </ul>
+                    </nav>
+                <% } %>
+            </div>
+        <% } %>
 
         <!-- MODAL VIEW (conteúdo carregado por /scripts/cms-StudyItem-V.js) -->
-            <div class="modal fade" id="ViewStudyItemModal" tabindex="-1" aria-label="Visualizar item de estudo" aria-hidden="true">
+            <div class="modal fade" id="ViewStudyItemModal" tabindex="-1" aria-label="Visualizar item de estudo" aria-hidden="true" data-list-query="<%= listQuery %>">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable" data-study-item-view-dialog></div>
+            </div>
+        <!-- END MODAL -->
+
+        <!-- MODAL DELETE -->
+            <div class="modal fade" id="DeleteStudyItemModal" tabindex="-1" aria-labelledby="deleteStudyItemTitle" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form class="modal-content" id="deleteStudyItemForm" method="post">
+                        <input type="hidden" name="retorno" value="<%= listQuery %>">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="deleteStudyItemTitle">Excluir item de estudo</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+                        </div>
+                        <div class="modal-body">
+                            Excluir <strong id="deleteStudyItemName"></strong>? O item deixará de aparecer nas consultas.
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-danger">Excluir</button>
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         <!-- END MODAL -->
 
     </main>
 
+    <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+    <script src="/scripts/search-select.js"></script>
     <script src="/scripts/cms-StudyItem-V.js"></script>
+    <script src="/scripts/cms-StudyItem-Q.js"></script>
 
-    <%- include('../parts/footer')  %> 
-    
+    <%- include('../parts/footer')  %>
+
 </body>

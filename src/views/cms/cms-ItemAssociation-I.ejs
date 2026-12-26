@@ -40,69 +40,15 @@
       </div>
       <div class="modal-body">
         <form>
-        
-           <div class="col-md-12">
-              <label for="" class="form-label">Perspectiva Histórica</label>
-              <select id="associationHistoricalPerspective" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% historicalPerspectives.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>
-             <div class="col-md-12">
-              <label for="" class="form-label">Categoria Nível 1</label>
-              <select id="associationCategoryLevel1" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% categoryLevel1List.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>
-             <div class="col-md-12">
-              <label for="" class="form-label">Categoria Nível 2</label>
-              <select id="associationCategoryLevel2" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% categoryLevel2List.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>
-            <div class="col-md-12">
-              <label for="" class="form-label">Categoria Nível 3</label>
-              <select id="associationCategoryLevel3" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% categoryLevel3List.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>
+          <div class="form-group">
+            <label for="associationStudyItem">Item de Estudo Associado</label>
+            <select id="associationStudyItem" placeholder="Digite o nome do item ou a classificação"></select>
+          </div>
 
-            <div class="col-md-12">
-              <label for="" class="form-label">Seção</label>
-              <select id="associationSection" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% sectionList.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>
-
-            <div class="col-md-12">
-              <label for="" class="form-label">Tipo de Associação</label>
-              <input type="text" id="associationType" class="form-control" maxlength="100">
-            </div>
-        
-            <div class="col-md-12">
-              <label for="" class="form-label">Item de Estudo Associado</label>
-              <select id="associationStudyItem" class="form-control">
-                <option value="" data-default disabled selected></option>
-                <% studyItems.forEach((item)=> { %>
-                  <option value="<%-item.id%>"><%-item.name%></option>
-                <% }) %>
-              </select>
-            </div>      
-        
+          <div class="form-group">
+            <label for="associationType">Tipo de Associação</label>
+            <input type="text" id="associationType" class="form-control" maxlength="100">
+          </div>
         </form>
       </div>
       <div class="modal-footer">

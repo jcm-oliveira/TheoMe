@@ -173,7 +173,7 @@ async function filterSelectBooks() {
 
     if (hasCanonicalOrder) {
         const sql = `
-            SELECT id, name, canonical_order
+            SELECT *
             FROM book
             WHERE excluded = ? AND status LIKE ?
             ORDER BY canonical_order ASC, name ASC
@@ -182,7 +182,7 @@ async function filterSelectBooks() {
     }
 
     const sql = `
-        SELECT id, name
+        SELECT *
         FROM book
         WHERE excluded = ? AND status LIKE ?
         ORDER BY name ASC
@@ -311,22 +311,75 @@ async function getStudyItemsBySection(sectionId) {
     return conn.query(sql, [0, 1, sectionId]);
 }
 
-async function selectStudyItems(filterStatus = {}) {
-    const conn = await db.connect();
-    const statusFilter = filterStatus.status === undefined ? "%" : filterStatus.status;
-    const languageFilter = filterStatus.language === undefined ? "%" : filterStatus.language;
-    const searchFilter = filterStatus.search === undefined ? "%" : `%${filterStatus.search}%`;
-    const historicalPerspectiveFilter = filterStatus.historicalPerspectiveFilter === undefined ? "%" : filterStatus.historicalPerspectiveFilter;
-    const categoryLevel1Filter = filterStatus.categoryLevel1Filter === undefined ? "%" : filterStatus.categoryLevel1Filter;
-    const categoryLevel2Filter = filterStatus.categoryLevel2Filter === undefined ? "%" : filterStatus.categoryLevel2Filter;
-    const categoryLevel3Filter = filterStatus.categoryLevel3Filter === undefined ? "%" : filterStatus.categoryLevel3Filter;
-    const sectionFilter = filterStatus.sectionFilter === undefined ? "%" : filterStatus.sectionFilter;
-    const continentFilter = filterStatus.continentFilter === undefined ? "%" : filterStatus.continentFilter;
-    const countryFilter = filterStatus.countryFilter === undefined ? "%" : filterStatus.countryFilter;
-    const regionFilter = filterStatus.regionFilter === undefined ? "%" : filterStatus.regionFilter;
-    const stateFilter = filterStatus.stateFilter === undefined ? "%" : filterStatus.stateFilter;
-    const cityFilter = filterStatus.cityFilter === undefined ? "%" : filterStatus.cityFilter;
+const CLASSIFICATION_COLUMNS = {
+    perspectiva: "si.id_historical_perspective",
+    nivel1: "si.id_category_level_1",
+    nivel2: "si.id_category_level_2",
+    nivel3: "si.id_category_level_3",
+    secao: "si.id_section",
+};
 
+const LOCATION_COLUMNS = {
+    continente: "si.id_continent",
+    pais: "si.id_country",
+    regiao: "si.id_region",
+    estado: "si.id_state",
+    cidade: "si.id_city",
+};
+
+const LIST_ORDER = {
+    codigo: { asc: "si.id ASC", desc: "si.id DESC" },
+    nome: { asc: "si.name ASC, si.id ASC", desc: "si.name DESC, si.id DESC" },
+};
+
+// filtros já validados por parseListQuery (helpers/studyItemList.js)
+function buildStudyItemListWhere(list) {
+    const conditions = ["si.excluded = ?"];
+    const values = [0];
+
+    if (list.q) {
+        const nameSearch = "%" + list.q.replace(/[\\%_]/g, "\\$&") + "%";
+        if (/^\d{1,10}$/.test(list.q)) {
+            conditions.push("(si.name LIKE ? OR si.id = ?)");
+            values.push(nameSearch, Number(list.q));
+        } else {
+            conditions.push("si.name LIKE ?");
+            values.push(nameSearch);
+        }
+    }
+    if (list.classificacao) {
+        const [type, id] = list.classificacao.split("-");
+        conditions.push(`${CLASSIFICATION_COLUMNS[type]} = ?`);
+        values.push(Number(id));
+    }
+    if (list.status) {
+        conditions.push("si.status = ?");
+        values.push(Number(list.status));
+    }
+    if (list.idioma) {
+        conditions.push("si.language = ?");
+        values.push(list.idioma);
+    }
+    Object.keys(LOCATION_COLUMNS).forEach((key) => {
+        if (list[key]) {
+            conditions.push(`${LOCATION_COLUMNS[key]} = ?`);
+            values.push(Number(list[key]));
+        }
+    });
+    return { where: conditions.join(" AND "), values };
+}
+
+async function countStudyItems(list) {
+    const conn = await db.connect();
+    const { where, values } = buildStudyItemListWhere(list);
+    const [rows] = await conn.query(`SELECT COUNT(*) AS total FROM study_item si WHERE ${where}`, values);
+    return Number(rows[0].total);
+}
+
+async function selectStudyItems(list, limit, offset) {
+    const conn = await db.connect();
+    const { where, values } = buildStudyItemListWhere(list);
+    const order = LIST_ORDER[list.ordem] ? LIST_ORDER[list.ordem][list.sentido] : LIST_ORDER.codigo.desc;
     const sql = `
         SELECT
             si.id,
@@ -339,44 +392,16 @@ async function selectStudyItems(filterStatus = {}) {
             cl3.name AS category_level_3,
             s.name AS section
         FROM study_item si
-        INNER JOIN historical_perspective hp ON hp.id = si.id_historical_perspective
-        INNER JOIN category_level_1 cl1 ON cl1.id = si.id_category_level_1
-        INNER JOIN category_level_2 cl2 ON cl2.id = si.id_category_level_2
-        INNER JOIN category_level_3 cl3 ON cl3.id = si.id_category_level_3
-        INNER JOIN section s ON s.id = si.id_section
-        WHERE si.excluded = ?
-            AND si.status LIKE ?
-            AND si.language LIKE ?
-            AND (si.name LIKE ? OR si.id LIKE ?)
-            AND si.id_historical_perspective LIKE ?
-            AND si.id_category_level_1 LIKE ?
-            AND si.id_category_level_2 LIKE ?
-            AND si.id_category_level_3 LIKE ?
-            AND si.id_section LIKE ?
-            AND IFNULL(si.id_continent, 0) LIKE ?
-            AND IFNULL(si.id_country, 0) LIKE ?
-            AND IFNULL(si.id_region, 0) LIKE ?
-            AND IFNULL(si.id_state, 0) LIKE ?
-            AND IFNULL(si.id_city, 0) LIKE ?
-        ORDER BY si.id DESC
+        LEFT JOIN historical_perspective hp ON hp.id = si.id_historical_perspective
+        LEFT JOIN category_level_1 cl1 ON cl1.id = si.id_category_level_1
+        LEFT JOIN category_level_2 cl2 ON cl2.id = si.id_category_level_2
+        LEFT JOIN category_level_3 cl3 ON cl3.id = si.id_category_level_3
+        LEFT JOIN section s ON s.id = si.id_section
+        WHERE ${where}
+        ORDER BY ${order}
+        LIMIT ? OFFSET ?
     `;
-    return conn.query(sql, [
-        0,
-        statusFilter,
-        languageFilter,
-        searchFilter,
-        searchFilter,
-        historicalPerspectiveFilter,
-        categoryLevel1Filter,
-        categoryLevel2Filter,
-        categoryLevel3Filter,
-        sectionFilter,
-        continentFilter,
-        countryFilter,
-        regionFilter,
-        stateFilter,
-        cityFilter,
-    ]);
+    return conn.query(sql, [...values, limit, offset]);
 }
 
 async function selectStudyItemById(studyItemId) {
@@ -868,6 +893,7 @@ module.exports = {
     getCitiesByState,
     getAttributesByType,
     getStudyItemsBySection,
+    countStudyItems,
     selectStudyItems,
     selectStudyItemById,
     selectStudyItemDetailById,
