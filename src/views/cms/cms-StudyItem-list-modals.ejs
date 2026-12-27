@@ -1,0 +1,26 @@
+<!-- MODAL VIEW (conteúdo carregado por /scripts/cms-StudyItem-V.js) -->
+    <div class="modal fade" id="ViewStudyItemModal" tabindex="-1" aria-label="Visualizar item de estudo" aria-hidden="true" data-list-query="<%= listQuery %>">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable" data-study-item-view-dialog></div>
+    </div>
+<!-- END MODAL -->
+
+<!-- MODAL DELETE -->
+    <div class="modal fade" id="DeleteStudyItemModal" tabindex="-1" aria-labelledby="deleteStudyItemTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" id="deleteStudyItemForm" method="post">
+                <input type="hidden" name="retorno" value="<%= listQuery %>">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteStudyItemTitle">Excluir item de estudo</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    Excluir <strong id="deleteStudyItemName"></strong>? O item deixará de aparecer nas consultas.
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Excluir</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+<!-- END MODAL -->

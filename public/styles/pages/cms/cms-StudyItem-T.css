@@ -1,0 +1,73 @@
+/* TABELA COM ROLAGEM: o cabeçalho, o código, o nome e as opções ficam sempre à vista */
+
+.study-item-grid {
+    max-height: 70vh;
+    margin-top: 8px;
+    overflow: auto;
+    border: 1px solid #dee2e6;
+}
+
+.study-item-grid table {
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    /* com bordas unidas, as células fixas perdem a borda ao rolar */
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.study-item-grid th,
+.study-item-grid td {
+    max-width: 280px;
+    padding: 6px 10px;
+    border: 0;
+    border-right: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
+    background-color: #fff;
+    vertical-align: middle;
+    overflow-wrap: break-word;
+}
+
+.study-item-grid th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #eef3f6;
+    white-space: nowrap;
+}
+
+.study-item-grid tbody tr:nth-child(odd) td { background-color: #f7f7f7; }
+.study-item-grid tbody tr:hover td { background-color: #e6edf1; }
+
+.study-item-grid .col-code,
+.study-item-grid .col-name,
+.study-item-grid .col-options {
+    position: sticky;
+    z-index: 1;
+}
+
+.study-item-grid .col-code { left: 0; width: 80px; min-width: 80px; max-width: 80px; }
+.study-item-grid .col-name { left: 80px; min-width: 200px; }
+.study-item-grid .col-options { right: 0; border-left: 1px solid #dee2e6; white-space: nowrap; }
+
+.study-item-grid th.col-code,
+.study-item-grid th.col-name,
+.study-item-grid th.col-options { z-index: 3; }
+
+.study-item-grid .row-action { padding: 2px 5px; }
+
+.study-item-grid .empty-row {
+    max-width: none;
+    padding: 24px;
+}
+
+/* no celular as colunas fixas ocupariam a tela toda */
+@media (max-width: 767px) {
+    .study-item-grid .col-code,
+    .study-item-grid .col-name,
+    .study-item-grid .col-options { position: static; }
+
+    .study-item-grid th.col-code,
+    .study-item-grid th.col-name,
+    .study-item-grid th.col-options { position: sticky; left: auto; right: auto; z-index: 2; }
+}

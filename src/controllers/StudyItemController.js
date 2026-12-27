@@ -29,11 +29,6 @@ function wantsJson(req) {
     return req.accepts(["html", "json"]) === "json";
 }
 
-// filtro da consulta de onde a pessoa veio, para voltar à mesma lista
-function returnQuery(value) {
-    return studyItemList.returnUrl(value).split("?")[1] || "";
-}
-
 function respondSaved(req, res) {
     let redirect = studyItemList.returnUrl(req.body.retorno, "salvo");
     if (req.body.submitAction === "saveNew") {
@@ -41,7 +36,7 @@ function respondSaved(req, res) {
         if (/^\d+$/.test(String(req.body.id_Section || ""))) {
             params.set("secao", req.body.id_Section);
         }
-        const listQuery = returnQuery(req.body.retorno);
+        const listQuery = studyItemList.returnQuery(req.body.retorno);
         if (listQuery) {
             params.set("retorno", listQuery);
         }
@@ -217,6 +212,66 @@ async function loadLocationFilters(list) {
     return locations;
 }
 
+// filtros da tabela e da hierarquia: um campo por nível; a tela limita as opções de cada nível pela escolha do anterior.
+// Um valor que não existe mais entre as opções sai do filtro.
+async function loadFilterGroups(list) {
+    const level = async (key, label, allLabel, request, parentColumn) => {
+        const [rows] = await request;
+        const options = rows.map((item) => ({ id: item.id, name: item.name, parentId: parentColumn ? item[parentColumn] : null }));
+        if (!options.some((option) => String(option.id) === list[key])) {
+            delete list[key];
+        }
+        return { key, label, allLabel, options };
+    };
+    return [
+        [
+            await level("perspectiva", "Perspectiva histórica", "*TODAS*", StudyItem.filterSelectHistoricalPerspectives()),
+            await level("nivel1", "Categoria Nível 1", "*TODOS*", StudyItem.filterSelectCategoryLevel1(), "id_historical_perspective"),
+            await level("nivel2", "Categoria Nível 2", "*TODOS*", StudyItem.filterSelectCategoryLevel2(), "id_category_level_1"),
+            await level("nivel3", "Categoria Nível 3", "*TODOS*", StudyItem.filterSelectCategoryLevel3(), "id_category_level_2"),
+            await level("secao", "Seção", "*TODAS*", StudyItem.filterSelectSection(), "id_category_level_3"),
+        ],
+        [
+            await level("continente", "Continente", "*TODOS*", StudyItem.filterSelectContinents()),
+            await level("pais", "País", "*TODOS*", StudyItem.filterSelectCountries(), "id_continent"),
+            await level("regiao", "Região", "*TODAS*", StudyItem.filterSelectRegions(), "id_country"),
+            await level("estado", "Estado", "*TODOS*", StudyItem.filterSelectStates(), "id_region"),
+            await level("cidade", "Cidade", "*TODAS*", StudyItem.filterSelectCities(), "id_state"),
+        ],
+    ];
+}
+
+// itens da página pedida e os dados da paginação; página além do fim vira a última
+async function loadListPage(list, itemsPerPage, options) {
+    const total = await StudyItem.countStudyItems(list, options);
+    const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
+    const page = Math.min(Number(list.pagina || 1), totalPages);
+    const offset = (page - 1) * itemsPerPage;
+    const [items] = await StudyItem.selectStudyItems(list, itemsPerPage, offset, options);
+    return { items, total, page, totalPages, firstItem: offset + 1, pages: studyItemList.pageNumbers(page, totalPages) };
+}
+
+// tabela e hierarquia: mesmo filtro em pop-up, mudando só a apresentação e a ordem dos itens
+async function renderFilteredView(req, res, view, template, options) {
+    const list = studyItemList.parseListQuery(req.query, view);
+    const filterGroups = await loadFilterGroups(list);
+
+    return res.render(template, {
+        ...await loadListPage(list, studyItemList.TABLE_ITEMS_PER_PAGE, options),
+        list,
+        view,
+        viewPath: studyItemList.VIEW_PATHS[view],
+        filterGroups,
+        activeFilters: Object.keys(list).filter((key) => !["ordem", "sentido", "pagina"].includes(key)).length,
+        statusLabels: studyItemList.STATUS_LABELS,
+        languageLabels: studyItemList.LANGUAGE_LABELS,
+        listUrl: (changes) => studyItemList.listUrl(list, changes, view),
+        clearUrl: studyItemList.listUrl({ ordem: list.ordem, sentido: list.sentido }, {}, view),
+        listQuery: studyItemList.returnText(list, view),
+        notice: LIST_NOTICES[req.query.aviso] || null,
+    });
+}
+
 module.exports = {
     async loadShowPage(req, res) {
         const list = studyItemList.parseListQuery(req.query);
@@ -232,29 +287,29 @@ module.exports = {
 
         const locations = await loadLocationFilters(list);
 
-        const total = await StudyItem.countStudyItems(list);
-        const totalPages = Math.max(1, Math.ceil(total / studyItemList.ITEMS_PER_PAGE));
-        const page = Math.min(Number(list.pagina || 1), totalPages);
-        const offset = (page - 1) * studyItemList.ITEMS_PER_PAGE;
-        const [items] = await StudyItem.selectStudyItems(list, studyItemList.ITEMS_PER_PAGE, offset);
-
         return res.render("../views/cms/cms-StudyItem-Q", {
+            ...await loadListPage(list, studyItemList.ITEMS_PER_PAGE),
             list,
-            items,
-            total,
-            page,
-            totalPages,
-            firstItem: offset + 1,
-            pages: studyItemList.pageNumbers(page, totalPages),
             classificationOptions,
             locations,
             chips: studyItemList.buildFilterChips(list, classificationOptions, locations),
+            view: "lista",
             statusLabels: studyItemList.STATUS_LABELS,
             languageLabels: studyItemList.LANGUAGE_LABELS,
             listUrl: (changes) => studyItemList.listUrl(list, changes),
-            listQuery: studyItemList.listUrl(list).split("?")[1] || "",
+            listQuery: studyItemList.returnText(list, "lista"),
             notice: LIST_NOTICES[req.query.aviso] || null,
         });
+    },
+
+    // consulta em tabela tradicional, com todas as colunas
+    loadTablePage(req, res) {
+        return renderFilteredView(req, res, "tabela", "../views/cms/cms-StudyItem-T", { partialCode: true });
+    },
+
+    // consulta agrupada pela classificação, com os títulos dos grupos fixos ao rolar
+    loadHierarchyPage(req, res) {
+        return renderFilteredView(req, res, "hierarquia", "../views/cms/cms-StudyItem-H", { partialCode: true, byClassification: true });
     },
 
     async loadInsertPage(req, res) {
@@ -271,7 +326,8 @@ module.exports = {
             formMode: "create",
             formAction: "/cms-StudyItem-C",
             saveError: readSaveError(req.query),
-            listQuery: returnQuery(req.query.retorno),
+            listQuery: studyItemList.returnQuery(req.query.retorno),
+            cancelUrl: studyItemList.returnUrl(req.query.retorno),
             studyItem: null,
             initialAttributeItems: [],
             initialChronologyItems: [],
@@ -321,7 +377,8 @@ module.exports = {
             formMode: "update",
             formAction: `/cms-StudyItem-U/${studyItemId}`,
             saveError: readSaveError(req.query),
-            listQuery: returnQuery(req.query.retorno),
+            listQuery: studyItemList.returnQuery(req.query.retorno),
+            cancelUrl: studyItemList.returnUrl(req.query.retorno),
             studyItem,
             initialAttributeItems,
             initialChronologyItems,

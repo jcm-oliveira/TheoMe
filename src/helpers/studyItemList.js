@@ -1,13 +1,17 @@
 // Consulta de itens de estudo: o filtro, a ordem e a página ficam no endereço
 // (/cms-StudyItem-Q?q=...&classificacao=...), para poder atualizar, voltar e compartilhar.
+// São três telas com os mesmos dados: a lista (-Q), com um só campo de classificação,
+// e a tabela (-T) e a hierarquia (-H), com um campo por nível.
 
-const LIST_PATH = "/cms-StudyItem-Q";
+const VIEW_PATHS = { lista: "/cms-StudyItem-Q", tabela: "/cms-StudyItem-T", hierarquia: "/cms-StudyItem-H" };
 const ITEMS_PER_PAGE = 25;
+const TABLE_ITEMS_PER_PAGE = 100;
 const STATUS_LABELS = { 1: "Ativo", 0: "Inativo" };
 const LANGUAGE_LABELS = { "pt-BR": "Português", "en-US": "Inglês" };
 const SORT_FIELDS = ["codigo", "nome"];
 const LOCATION_LABELS = { continente: "Continente", pais: "País", regiao: "Região", estado: "Estado", cidade: "Cidade" };
 const LOCATION_KEYS = Object.keys(LOCATION_LABELS);
+const CLASSIFICATION_KEYS = ["perspectiva", "nivel1", "nivel2", "nivel3", "secao"];
 const CLASSIFICATION_PATTERN = /^(perspectiva|nivel1|nivel2|nivel3|secao)-(\d{1,10})$/;
 
 function text(value) {
@@ -15,13 +19,13 @@ function text(value) {
 }
 
 // aceita apenas os parâmetros conhecidos; valor inválido é ignorado
-function parseListQuery(query) {
+function parseListQuery(query, view = "lista") {
     const list = {};
     const q = text(query.q).slice(0, 255);
     if (q) {
         list.q = q;
     }
-    if (CLASSIFICATION_PATTERN.test(text(query.classificacao))) {
+    if (view === "lista" && CLASSIFICATION_PATTERN.test(text(query.classificacao))) {
         list.classificacao = text(query.classificacao);
     }
     if (["0", "1"].includes(query.status)) {
@@ -30,12 +34,13 @@ function parseListQuery(query) {
     if (typeof query.idioma === "string" && Object.hasOwn(LANGUAGE_LABELS, query.idioma)) {
         list.idioma = query.idioma;
     }
-    LOCATION_KEYS.forEach((key) => {
+    [...(view === "lista" ? [] : CLASSIFICATION_KEYS), ...LOCATION_KEYS].forEach((key) => {
         if (/^\d{1,10}$/.test(text(query[key]))) {
             list[key] = text(query[key]);
         }
     });
-    if (SORT_FIELDS.includes(query.ordem)) {
+    // a hierarquia tem ordem própria, a da classificação
+    if (view !== "hierarquia" && SORT_FIELDS.includes(query.ordem)) {
         list.ordem = query.ordem;
         list.sentido = query.sentido === "desc" ? "desc" : "asc";
     }
@@ -45,7 +50,7 @@ function parseListQuery(query) {
     return list;
 }
 
-function listUrl(list, changes = {}) {
+function listUrl(list, changes = {}, view = "lista") {
     const params = new URLSearchParams();
     Object.entries({ ...list, ...changes }).forEach(([key, value]) => {
         if (value !== null && value !== undefined && value !== "") {
@@ -53,13 +58,30 @@ function listUrl(list, changes = {}) {
         }
     });
     const query = params.toString();
-    return LIST_PATH + (query ? "?" + query : "");
+    return VIEW_PATHS[view] + (query ? "?" + query : "");
 }
 
-// endereço da lista a partir do texto recebido em "retorno": sempre a própria consulta, só com parâmetros válidos
+// "retorno" é o filtro da tela de onde a pessoa veio; fora da lista, começa com tela=<nome>
+function parseReturn(value) {
+    const query = Object.fromEntries(new URLSearchParams(text(value)));
+    const view = Object.hasOwn(VIEW_PATHS, query.tela) ? query.tela : "lista";
+    return { view, list: parseListQuery(query, view) };
+}
+
+// texto de "retorno" para a tela e o filtro informados
+function returnText(list, view) {
+    return listUrl({ tela: view === "lista" ? null : view, ...list }).split("?")[1] || "";
+}
+
+function returnQuery(value) {
+    const { view, list } = parseReturn(value);
+    return returnText(list, view);
+}
+
+// endereço para voltar: sempre a própria consulta, só com parâmetros válidos
 function returnUrl(value, notice) {
-    const list = parseListQuery(Object.fromEntries(new URLSearchParams(text(value))));
-    return listUrl(list, { aviso: notice });
+    const { view, list } = parseReturn(value);
+    return listUrl(list, { aviso: notice }, view);
 }
 
 // cada nível da classificação vira uma opção de filtro, com o caminho acima dela
@@ -125,13 +147,17 @@ function pageNumbers(current, total) {
 }
 
 module.exports = {
+    VIEW_PATHS,
     ITEMS_PER_PAGE,
+    TABLE_ITEMS_PER_PAGE,
     STATUS_LABELS,
     LANGUAGE_LABELS,
     LOCATION_LABELS,
     LOCATION_KEYS,
     parseListQuery,
     listUrl,
+    returnText,
+    returnQuery,
     returnUrl,
     buildClassificationFilterOptions,
     buildFilterChips,

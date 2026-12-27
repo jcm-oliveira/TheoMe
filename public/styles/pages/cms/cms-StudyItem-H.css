@@ -1,0 +1,129 @@
+/* HIERARQUIA: o cabeçalho e os títulos do grupo atual ficam empilhados no alto da janela ao rolar.
+   As alturas são fixas porque cada título para logo abaixo do anterior. */
+
+:root {
+    --tree-head: 34px;
+    --tree-perspective: 40px;
+    --tree-category: 32px;
+    --tree-section: 32px;
+}
+
+/* ao navegar pelo teclado, o item em foco não fica atrás dos títulos fixos */
+html {
+    scroll-padding-top: calc(var(--tree-head) + var(--tree-perspective) + var(--tree-category) + var(--tree-section));
+}
+
+.study-item-tree {
+    width: 100%;
+    margin-top: 8px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.study-item-tree th,
+.study-item-tree td {
+    padding: 8px;
+    border-bottom: 1px solid #dee2e6;
+    vertical-align: middle;
+}
+
+.study-item-tree th {
+    position: sticky;
+    z-index: 1;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.study-item-tree thead th {
+    top: 0;
+    z-index: 2;
+    height: var(--tree-head);
+    background-color: #f8f9fa;
+    color: #5A6268;
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.study-item-tree tbody th > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.study-item-tree tbody th i {
+    margin-right: 4px;
+    color: #4F768B;
+    font-size: 12px;
+}
+
+/* fundo em tons do mesmo azul: quanto mais amplo o nível, mais forte a cor; os itens ficam em branco */
+.study-item-tree .group-perspective th {
+    top: var(--tree-head);
+    height: var(--tree-perspective);
+    border-bottom-color: #354e5b;
+    background-color: #4F768B;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.study-item-tree .group-category th {
+    top: calc(var(--tree-head) + var(--tree-perspective));
+    height: var(--tree-category);
+    padding-left: 24px;
+    border-bottom-color: #b5cad7;
+    background-color: #cfdee7;
+    color: #2D4450;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.study-item-tree .group-section th {
+    top: calc(var(--tree-head) + var(--tree-perspective) + var(--tree-category));
+    height: var(--tree-section);
+    padding-left: 44px;
+    border-bottom-color: #d3e0e8;
+    background-color: #edf3f7;
+    color: #354e5b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.study-item-tree .tree-item td { padding-top: 4px; padding-bottom: 4px; }
+.study-item-tree .tree-item td:first-child { padding-left: 64px; }
+.study-item-tree .tree-item:hover td { background-color: #f4f7f9; }
+.study-item-tree .item-name { font-weight: 500; overflow-wrap: anywhere; }
+
+.study-item-tree .col-code { width: 80px; }
+.study-item-tree .col-language { width: 110px; }
+.study-item-tree .col-status { width: 90px; }
+.study-item-tree .col-options { width: 90px; white-space: nowrap; }
+.study-item-tree td.col-code,
+.study-item-tree td.col-language,
+.study-item-tree td.col-status { color: #5A6268; font-size: 14px; }
+
+.study-item-tree .empty-row { padding: 24px; text-align: center; }
+
+@media (max-width: 767px) {
+    /* largura automática: os títulos abrangem também as colunas ocultas, que ficam sem largura */
+    .study-item-tree { table-layout: auto; }
+    .study-item-tree tbody th { max-width: 0; }
+    .study-item-tree thead th { white-space: nowrap; }
+    .study-item-tree th:first-child,
+    .study-item-tree td:first-child { width: auto; }
+
+    .study-item-tree .col-code,
+    .study-item-tree .col-language { display: none; }
+
+    .study-item-tree .col-status { width: 66px; }
+    .study-item-tree .col-options { width: 70px; }
+    .study-item-tree th,
+    .study-item-tree td { padding-left: 4px; padding-right: 4px; }
+    .study-item-tree .group-category th { padding-left: 8px; }
+    .study-item-tree .group-section th { padding-left: 14px; }
+    .study-item-tree .tree-item td:first-child { padding-left: 20px; }
+}

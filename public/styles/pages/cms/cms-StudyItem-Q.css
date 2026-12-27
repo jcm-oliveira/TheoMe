@@ -8,6 +8,12 @@
     gap: 8px;
 }
 
+.list-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 a.btn-new,
 a.btn-new:visited {
     background-color: #259970;

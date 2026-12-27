@@ -332,14 +332,21 @@ const LIST_ORDER = {
     nome: { asc: "si.name ASC, si.id ASC", desc: "si.name DESC, si.id DESC" },
 };
 
-// filtros já validados por parseListQuery (helpers/studyItemList.js)
-function buildStudyItemListWhere(list) {
+// agrupa os itens de cada seção, na ordem dos níveis da classificação
+const CLASSIFICATION_ORDER = "hp.name, cl1.name, cl2.name, cl3.name, s.name, si.name, si.id";
+
+// filtros já validados por parseListQuery (helpers/studyItemList.js).
+// partialCode: a busca encontra também parte do código (5 traz 5, 15, 50...)
+function buildStudyItemListWhere(list, { partialCode = false } = {}) {
     const conditions = ["si.excluded = ?"];
     const values = [0];
 
     if (list.q) {
         const nameSearch = "%" + list.q.replace(/[\\%_]/g, "\\$&") + "%";
-        if (/^\d{1,10}$/.test(list.q)) {
+        if (partialCode) {
+            conditions.push("(si.name LIKE ? OR si.id LIKE ?)");
+            values.push(nameSearch, nameSearch);
+        } else if (/^\d{1,10}$/.test(list.q)) {
             conditions.push("(si.name LIKE ? OR si.id = ?)");
             values.push(nameSearch, Number(list.q));
         } else {
@@ -360,43 +367,55 @@ function buildStudyItemListWhere(list) {
         conditions.push("si.language = ?");
         values.push(list.idioma);
     }
-    Object.keys(LOCATION_COLUMNS).forEach((key) => {
+    Object.entries({ ...CLASSIFICATION_COLUMNS, ...LOCATION_COLUMNS }).forEach(([key, column]) => {
         if (list[key]) {
-            conditions.push(`${LOCATION_COLUMNS[key]} = ?`);
+            conditions.push(`${column} = ?`);
             values.push(Number(list[key]));
         }
     });
     return { where: conditions.join(" AND "), values };
 }
 
-async function countStudyItems(list) {
+async function countStudyItems(list, options) {
     const conn = await db.connect();
-    const { where, values } = buildStudyItemListWhere(list);
+    const { where, values } = buildStudyItemListWhere(list, options);
     const [rows] = await conn.query(`SELECT COUNT(*) AS total FROM study_item si WHERE ${where}`, values);
     return Number(rows[0].total);
 }
 
-async function selectStudyItems(list, limit, offset) {
+async function selectStudyItems(list, limit, offset, options = {}) {
     const conn = await db.connect();
-    const { where, values } = buildStudyItemListWhere(list);
-    const order = LIST_ORDER[list.ordem] ? LIST_ORDER[list.ordem][list.sentido] : LIST_ORDER.codigo.desc;
+    const { where, values } = buildStudyItemListWhere(list, options);
+    const sortOrder = LIST_ORDER[list.ordem] ? LIST_ORDER[list.ordem][list.sentido] : LIST_ORDER.codigo.desc;
+    const order = options.byClassification ? CLASSIFICATION_ORDER : sortOrder;
     const sql = `
         SELECT
             si.id,
             si.status,
             si.language,
             si.name,
+            si.district,
             hp.name AS historical_perspective,
             cl1.name AS category_level_1,
             cl2.name AS category_level_2,
             cl3.name AS category_level_3,
-            s.name AS section
+            s.name AS section,
+            co.name AS continent,
+            cn.name AS country,
+            r.name AS region,
+            st.name AS state,
+            c.name AS city
         FROM study_item si
         LEFT JOIN historical_perspective hp ON hp.id = si.id_historical_perspective
         LEFT JOIN category_level_1 cl1 ON cl1.id = si.id_category_level_1
         LEFT JOIN category_level_2 cl2 ON cl2.id = si.id_category_level_2
         LEFT JOIN category_level_3 cl3 ON cl3.id = si.id_category_level_3
         LEFT JOIN section s ON s.id = si.id_section
+        LEFT JOIN continent co ON co.id = si.id_continent
+        LEFT JOIN country cn ON cn.id = si.id_country
+        LEFT JOIN region r ON r.id = si.id_region
+        LEFT JOIN state st ON st.id = si.id_state
+        LEFT JOIN city c ON c.id = si.id_city
         WHERE ${where}
         ORDER BY ${order}
         LIMIT ? OFFSET ?

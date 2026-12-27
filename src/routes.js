@@ -109,6 +109,8 @@ routes.get('/cms-UserAvatar/:id', ProfileController.sendUserAvatar);
 
 // RESEARCH
 routes.get('/cms-StudyItem-Q', StudyItemController.loadShowPage);
+routes.get('/cms-StudyItem-T', StudyItemController.loadTablePage);
+routes.get('/cms-StudyItem-H', StudyItemController.loadHierarchyPage);
 routes.get('/cms-StudyItem-C', StudyItemController.loadInsertPage);
 routes.get('/cms-StudyItem-C/:id', StudyItemController.loadUpdatePage);
 routes.get('/cms-StudyItem-V/:id', StudyItemController.loadViewPage);

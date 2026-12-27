@@ -1,0 +1,9 @@
+<div class="btn-group" role="group" aria-label="Forma de visualização">
+    <% [["lista", "/cms-StudyItem-Q", "fa-list", "Lista"], ["tabela", "/cms-StudyItem-T", "fa-table", "Tabela"], ["hierarquia", "/cms-StudyItem-H", "fa-sitemap", "Hierarquia"]].forEach(([name, url, icon, label]) => { %>
+        <% if (name === view) { %>
+            <span class="btn btn-secondary active" aria-current="page"><i class="fas <%= icon %>"></i> <%= label %></span>
+        <% } else { %>
+            <a class="btn btn-outline-secondary" href="<%= url %>"><i class="fas <%= icon %>"></i> <%= label %></a>
+        <% } %>
+    <% }) %>
+</div>

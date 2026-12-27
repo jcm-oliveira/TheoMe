@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+
+  <title>TheoMe</title>
+  <link rel="icon" type="image/png" href="/images/logo_aba.png"/>
+
+   <!-- Required meta tags -->
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+   <!-- Bootstrap CSS -->
+   <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+
+   <!-- font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"/>
+   <!-- icons -->
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.css">
+
+    <!-- bootstrap customization -->
+      <link rel="stylesheet" href="/styles/parts/main.css" />
+      <link rel="stylesheet" href="/styles/parts/header.css" />
+      <link rel="stylesheet" href="/styles/parts/footer.css" />
+      <link rel="stylesheet" href="/styles/parts/button.css" />
+      <link rel="stylesheet" href="/styles/parts/grid.css" />
+      <link rel="stylesheet" href="/styles/parts/study-item-view.css" />
+      <link rel="stylesheet" href="/styles/parts/modal.css" />
+      <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-Q.css" />
+      <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-H.css" />
+
+</head>
+
+<body>
+
+ <!-- jQuery first, then Popper.js, then Bootstrap JS -->
+ <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
+ <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
+
+
+    <%- include('../parts/header')  %>
+
+    <%- include('../parts/navbar')  %>
+
+    <%
+        // leva a tela e o filtro atuais para o cadastro, para voltar à mesma hierarquia
+        const returnParam = "?retorno=" + encodeURIComponent(listQuery);
+        // títulos dos grupos, do mais amplo ao mais específico; cada um aparece só quando muda
+        const groupLevels = [
+            { className: "group-perspective", icon: "", title: (item) => item.historical_perspective || "Sem perspectiva histórica" },
+            { className: "group-category", icon: "fa-layer-group", title: (item) => [item.category_level_1, item.category_level_2, item.category_level_3].filter(Boolean).join(" › ") || "Sem categoria" },
+            { className: "group-section", icon: "fa-bookmark", title: (item) => item.section || "Sem seção" },
+        ];
+        let currentTitles = [];
+    %>
+
+    <main>
+        <div class="list-header">
+            <h1>Consultar - Item de Estudo (hierarquia)</h1>
+            <div class="list-header-actions">
+                <%- include('cms-StudyItem-list-views') %>
+                <button type="button" class="btn btn-secondary" data-toggle="modal" data-target="#FilterStudyItemModal"><i class="fas fa-filter"></i> Filtrar<% if (activeFilters > 0) { %> <span class="badge badge-light" data-active-filters><%= activeFilters %></span><% } %></button>
+                <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>"><i class="fas fa-plus"></i> Novo item</a>
+            </div>
+        </div>
+
+        <% if (notice) { %>
+            <div class="alert alert-<%= notice.type %>" role="alert" data-list-notice><%= notice.text %></div>
+        <% } %>
+
+        <table class="study-item-tree">
+            <thead>
+                <tr>
+                    <th scope="col">Item de estudo</th>
+                    <th scope="col" class="col-code">Cód.</th>
+                    <th scope="col" class="col-language">Idioma</th>
+                    <th scope="col" class="col-status">Status</th>
+                    <th scope="col" class="col-options">Opções</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (items.length === 0) { %>
+                    <tr>
+                        <td colspan="5" class="empty-row"><%= activeFilters > 0 ? "Nenhum item de estudo encontrado para o filtro informado." : "Ainda não há itens de estudo cadastrados." %></td>
+                    </tr>
+                <% } %>
+                <% items.forEach((item) => {
+                    const titles = groupLevels.map((level) => level.title(item));
+                    const firstChange = titles.findIndex((title, index) => title !== currentTitles[index]);
+                    currentTitles = titles; %>
+                    <% groupLevels.forEach((level, index) => { if (firstChange !== -1 && index >= firstChange) { %>
+                        <tr class="<%= level.className %>">
+                            <th colspan="5" scope="rowgroup" title="<%= titles[index] %>"><div><% if (level.icon) { %><i class="fas <%= level.icon %>" aria-hidden="true"></i> <% } %><%= titles[index] %></div></th>
+                        </tr>
+                    <% } }) %>
+                    <tr class="tree-item">
+                        <td><button type="button" class="item-name" data-study-item-view="<%= item.id %>" title="Visualizar"><%= item.name %></button></td>
+                        <td class="col-code"><%= item.id %></td>
+                        <td class="col-language"><%= languageLabels[item.language] || item.language %></td>
+                        <td class="col-status"><%= statusLabels[Number(item.status)] %></td>
+                        <td class="col-options">
+                            <a class="row-action" href="/cms-StudyItem-C/<%= item.id %><%= returnParam %>" title="Editar" aria-label="Editar <%= item.name %>"><i class="fas fa-pen"></i></a>
+                            <button type="button" class="row-action" data-study-item-delete="<%= item.id %>" data-name="<%= item.name %>" title="Excluir" aria-label="Excluir <%= item.name %>"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <% if (items.length > 0) { %>
+            <%- include('cms-StudyItem-list-pagination') %>
+        <% } %>
+
+        <%- include('cms-StudyItem-list-filter') %>
+
+        <%- include('cms-StudyItem-list-modals') %>
+
+    </main>
+
+    <script src="/scripts/cms-StudyItem-V.js"></script>
+    <script src="/scripts/cms-StudyItem-list.js"></script>
+    <script src="/scripts/cms-StudyItem-filter.js"></script>
+
+    <%- include('../parts/footer')  %>
+
+</body>

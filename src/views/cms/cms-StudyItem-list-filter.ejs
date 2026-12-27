@@ -1,0 +1,62 @@
+<!-- MODAL FILTER -->
+    <div class="modal fade" id="FilterStudyItemModal" tabindex="-1" aria-labelledby="filterStudyItemTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form class="modal-content" id="studyItemFilterForm" method="get" action="<%= viewPath %>" autocomplete="off">
+                <% if (list.ordem) { %>
+                    <input type="hidden" name="ordem" value="<%= list.ordem %>">
+                    <input type="hidden" name="sentido" value="<%= list.sentido %>">
+                <% } %>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="filterStudyItemTitle">Filtrar - Item de estudo</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="filterStatus">Status</label>
+                            <select id="filterStatus" name="status" class="form-control">
+                                <option value="">*TODOS*</option>
+                                <% ["1", "0"].forEach((status) => { %>
+                                    <option value="<%= status %>" <%= list.status === status ? "selected" : "" %>><%= statusLabels[status] %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="filterLanguage">Idioma</label>
+                            <select id="filterLanguage" name="idioma" class="form-control">
+                                <option value="">*TODOS*</option>
+                                <% Object.keys(languageLabels).forEach((language) => { %>
+                                    <option value="<%= language %>" <%= list.idioma === language ? "selected" : "" %>><%= languageLabels[language] %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label for="filterSearch">Pesquisar</label>
+                    <input type="text" id="filterSearch" name="q" class="form-control" maxlength="255" placeholder="Nome ou código" value="<%= list.q || "" %>">
+
+                    <% filterGroups.forEach((levels) => { %>
+                        <div data-filter-levels>
+                            <% levels.forEach((level) => { %>
+                                <label for="filter-<%= level.key %>"><%= level.label %></label>
+                                <select id="filter-<%= level.key %>" name="<%= level.key %>" class="form-control">
+                                    <option value=""><%= level.allLabel %></option>
+                                    <% level.options.forEach((option) => { %>
+                                        <option value="<%= option.id %>" data-parent="<%= option.parentId %>" <%= list[level.key] === String(option.id) ? "selected" : "" %>><%= option.name %></option>
+                                    <% }) %>
+                                </select>
+                            <% }) %>
+                        </div>
+                    <% }) %>
+                </div>
+                <div class="modal-footer">
+                    <% if (activeFilters > 0) { %>
+                        <a class="clear-filters mr-auto" href="<%= clearUrl %>">Limpar filtros</a>
+                    <% } %>
+                    <button type="submit" class="btn btn-success">Filtrar</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+<!-- END MODAL -->

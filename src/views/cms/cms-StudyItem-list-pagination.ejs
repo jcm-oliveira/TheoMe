@@ -1,0 +1,24 @@
+<div class="pagination-bar">
+    <span>Mostrando <b><%= firstItem %>–<%= firstItem + items.length - 1 %></b> de <b><%= total %></b></span>
+    <% if (totalPages > 1) { %>
+        <nav aria-label="Páginas">
+            <ul class="pagination">
+                <li class="page-item <%= page === 1 ? "disabled" : "" %>">
+                    <% if (page === 1) { %><span class="page-link">‹</span><% } else { %><a class="page-link" href="<%= listUrl({ pagina: page - 1 }) %>" aria-label="Página anterior">‹</a><% } %>
+                </li>
+                <% pages.forEach((number) => { %>
+                    <% if (number === null) { %>
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    <% } else if (number === page) { %>
+                        <li class="page-item active" aria-current="page"><span class="page-link"><%= number %></span></li>
+                    <% } else { %>
+                        <li class="page-item"><a class="page-link" href="<%= listUrl({ pagina: number }) %>"><%= number %></a></li>
+                    <% } %>
+                <% }) %>
+                <li class="page-item <%= page === totalPages ? "disabled" : "" %>">
+                    <% if (page === totalPages) { %><span class="page-link">›</span><% } else { %><a class="page-link" href="<%= listUrl({ pagina: page + 1 }) %>" aria-label="Próxima página">›</a><% } %>
+                </li>
+            </ul>
+        </nav>
+    <% } %>
+</div>
