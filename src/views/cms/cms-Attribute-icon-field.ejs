@@ -1,0 +1,14 @@
+<%# Campo "Ícone" das telas de cadastrar e editar atributo. Espera a variável iconValue. %>
+<div class="col-md-14">
+    <label for="attributeImage" class="form-label">Ícone</label>
+    <div class="input-group">
+        <div class="input-group-prepend">
+            <span class="input-group-text" style="width: 46px; justify-content: center;"><i data-icon-preview aria-hidden="true"></i></span>
+        </div>
+        <input class="form-control" type="text" id="attributeImage" name="attributeImage" value="<%= iconValue || '' %>" maxlength="255" placeholder="Ex.: fas fa-book" autocomplete="off" spellcheck="false" aria-describedby="attributeIconHelp attributeIconError">
+    </div>
+    <div class="small text-danger" id="attributeIconError" data-icon-error role="alert"></div>
+    <small class="form-text text-muted" id="attributeIconHelp">Nome do ícone na biblioteca Font Awesome 5. <a href="https://fontawesome.com/v5/search?m=free" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">Ver ícones gratuitos</a></small>
+</div>
+<script src="/scripts/icon-class.js"></script>
+<script src="/scripts/cms-Attribute-icon.js"></script>

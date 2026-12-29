@@ -146,6 +146,25 @@ table.study-item-table td {
 .study-item-table .col-language { width: 110px; }
 .study-item-table .col-options { width: 100px; white-space: nowrap; }
 
+.study-item-table .col-attributes { width: 140px; }
+
+/* ícones dos atributos inseridos no item: até quatro por linha */
+.attribute-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.attribute-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    color: #4F768B;
+    font-size: 16px;
+}
+
 .item-name {
     padding: 0;
     background: none;
@@ -245,7 +264,8 @@ table.study-item-table td {
 
 @media screen and (max-width: 767px) {
     .study-item-table .col-code,
-    .study-item-table .col-language {
+    .study-item-table .col-language,
+    .study-item-table .col-attributes {
         display: none;
     }
 

@@ -87,6 +87,7 @@ html {
 
 .study-item-tree .col-code { width: 80px; }
 .study-item-tree .col-language { width: 110px; }
+.study-item-tree .col-attributes { width: 140px; }
 .study-item-tree .col-status { width: 90px; }
 .study-item-tree .col-options { width: 90px; white-space: nowrap; }
 .study-item-tree td.col-code,
@@ -103,7 +104,8 @@ html {
     .study-item-tree td:first-child { width: auto; }
 
     .study-item-tree .col-code,
-    .study-item-tree .col-language { display: none; }
+    .study-item-tree .col-language,
+    .study-item-tree .col-attributes { display: none; }
 
     .study-item-tree .col-status { width: 66px; }
     .study-item-tree .col-options { width: 70px; }

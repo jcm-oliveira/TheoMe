@@ -51,9 +51,10 @@
             <section class="view-section">
                 <h6>Atributos <span class="view-count"><%= attributeItems.length %></span></h6>
                 <% attributeItems.forEach((attribute) => { %>
+                    <% const attributeIcon = normalizeIconClass(attribute.attributeIcon); %>
                     <div class="view-card">
-                        <% if (isSafeImage(attribute.image)) { %>
-                            <a href="<%= attribute.image %>" target="_blank" rel="noopener"><img class="view-thumb" src="<%= attribute.image %>" alt=""></a>
+                        <% if (attributeIcon) { %>
+                            <span class="view-card-icon" aria-hidden="true"><i class="<%= attributeIcon %>"></i></span>
                         <% } %>
                         <div class="view-card-body">
                             <div class="view-card-title">
@@ -62,13 +63,21 @@
                             <% if (attribute.description) { %>
                                 <p class="view-text"><%= attribute.description %></p>
                             <% } %>
-                            <div class="view-small">
-                                <% if (attribute.figureLayout) { %><span>Figura: <%= attribute.figureLayout %></span><% } %>
-                                <% if (isSafeUrl(attribute.videoUrl)) { %>
-                                    <span><a href="<%= attribute.videoUrl %>" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> Vídeo</a><% if (attribute.videoLayout) { %> (<%= attribute.videoLayout %>)<% } %></span>
-                                <% } %>
-                            </div>
                         </div>
+                        <%
+                            // figura e vídeo não aparecem no pop-up: só um ícone à direita, que abre a mídia em outra aba
+                            const mediaLinks = [
+                                isSafeImage(attribute.image) && { url: attribute.image, icon: "fa-image", label: "Abrir figura", layout: attribute.figureLayout },
+                                isSafeUrl(attribute.videoUrl) && { url: attribute.videoUrl, icon: "fa-play-circle", label: "Abrir vídeo", layout: attribute.videoLayout },
+                            ].filter(Boolean);
+                        %>
+                        <% if (mediaLinks.length > 0) { %>
+                            <div class="view-card-media">
+                                <% mediaLinks.forEach((media) => { %>
+                                    <a href="<%= media.url %>" target="_blank" rel="noopener noreferrer" title="<%= media.label %><%= media.layout ? " (" + media.layout + ")" : "" %>" aria-label="<%= media.label %> em outra aba"><i class="fas <%= media.icon %>" aria-hidden="true"></i></a>
+                                <% }) %>
+                            </div>
+                        <% } %>
                     </div>
                 <% }) %>
             </section>

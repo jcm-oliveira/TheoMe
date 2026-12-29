@@ -1,4 +1,10 @@
 const Attribute = require("../model/AttributeModel");
+const normalizeIconClass = require("../../public/scripts/icon-class");
+
+// grava o ícone sempre no mesmo formato ("fas fa-book"); texto não reconhecido fica como foi digitado
+function iconFromForm(value) {
+    return normalizeIconClass(value) || String(value || "").trim();
+}
 
 module.exports = {
     //------------------------------------------------
@@ -122,7 +128,7 @@ module.exports = {
             attributeStatus: req.body.attributeStatus,
             attributeName: req.body.attributeName,
             attributeDescription: req.body.attributeDescription,
-            attributeImage: req.body.attributeImage,
+            attributeImage: iconFromForm(req.body.attributeImage),
             attributeIdType: req.body.id_AttributeType,
         });
 
@@ -180,7 +186,7 @@ module.exports = {
             attributeStatus: req.body.attributeStatus,
             attributeName: req.body.attributeName,
             attributeDescription: req.body.attributeDescription,
-            attributeImage: req.body.attributeImage,
+            attributeImage: iconFromForm(req.body.attributeImage),
             attributeIdType: req.body.id_AttributeType,
         });
 

@@ -70,10 +70,7 @@
                     <textarea class="form-control" id="attributeDescription" name="attributeDescription"><%= attribute.description %></textarea>
                 </div>
 
-                <div class="col-md-14">
-                    <label class="form-label">Figura (URL)</label>
-                    <input class="form-control" type="text" id="attributeImage" name="attributeImage" value="<%= attribute.image %>">
-                </div>
+                <%- include('cms-Attribute-icon-field', { iconValue: attribute.image }) %>
             </fieldset>
         </form>
 

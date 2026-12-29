@@ -1,0 +1,10 @@
+<%# Coluna "Atributos" da lista, da tabela e da hierarquia: um ícone para cada atributo já inserido no item. Espera a variável item. %>
+<td class="col-attributes">
+    <% if (item.attributeIcons.length > 0) { %>
+        <div class="attribute-icons">
+            <% item.attributeIcons.forEach((attribute) => { %>
+                <span class="attribute-icon" role="img" title="<%= attribute.label %>" aria-label="<%= attribute.label %>"><i class="<%= attribute.icon %>" aria-hidden="true"></i></span>
+            <% }) %>
+        </div>
+    <% } %>
+</td>

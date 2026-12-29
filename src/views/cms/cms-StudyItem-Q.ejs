@@ -98,6 +98,7 @@
                             <th scope="col" class="<%= className %>" aria-sort="<%= sort.aria %>"><a href="<%= sort.url %>"><%= label %> <i class="fas <%= sort.icon %>" aria-hidden="true"></i></a></th>
                         <% }) %>
                         <th scope="col" class="col-language">Idioma</th>
+                        <th scope="col" class="col-attributes">Atributos</th>
                         <th scope="col" class="col-status">Status</th>
                         <th scope="col" class="col-options">Opções</th>
                     </tr>
@@ -111,6 +112,7 @@
                             </td>
                             <td class="col-code"><%= item.id %></td>
                             <td class="col-language"><%= languageLabels[item.language] || item.language %></td>
+                            <%- include('cms-StudyItem-list-attributes', { item }) %>
                             <td class="col-status"><span class="view-pill <%= Number(item.status) === 1 ? "is-active" : "is-inactive" %>"><%= statusLabels[Number(item.status)] %></span></td>
                             <%- include('cms-StudyItem-list-options', { item, returnParam }) %>
                         </tr>

@@ -1,5 +1,6 @@
 const StudyItem = require("../model/StudyItemModel");
 const studyItemList = require("../helpers/studyItemList");
+const normalizeIconClass = require("../../public/scripts/icon-class");
 
 function parseCollectionJson(payload) {
     if (!payload) {
@@ -217,13 +218,29 @@ async function loadFilterGroups(list) {
 }
 
 // itens da página pedida e os dados da paginação; página além do fim vira a última
+// acrescenta a cada item os ícones dos seus atributos; atributo repetido no mesmo item aparece uma vez
+async function withAttributeIcons(items) {
+    const iconsByItem = new Map(items.map((item) => [item.id, new Map()]));
+    if (items.length > 0) {
+        const [attributes] = await StudyItem.selectStudyItemAttributeIcons([...iconsByItem.keys()]);
+        attributes.forEach((attribute) => {
+            const icon = normalizeIconClass(attribute.attributeIcon);
+            if (icon) {
+                const label = [attribute.attributeTypeName, attribute.attributeName].filter(Boolean).join(" · ");
+                iconsByItem.get(attribute.idStudyItem).set(attribute.idAttribute, { icon, label });
+            }
+        });
+    }
+    return items.map((item) => ({ ...item, attributeIcons: [...iconsByItem.get(item.id).values()] }));
+}
+
 async function loadListPage(list, itemsPerPage, options) {
     const total = await StudyItem.countStudyItems(list);
     const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
     const page = Math.min(Number(list.pagina || 1), totalPages);
     const offset = (page - 1) * itemsPerPage;
     const [items] = await StudyItem.selectStudyItems(list, itemsPerPage, offset, options);
-    return { items, total, page, totalPages, firstItem: offset + 1, pages: studyItemList.pageNumbers(page, totalPages) };
+    return { items: await withAttributeIcons(items), total, page, totalPages, firstItem: offset + 1, pages: studyItemList.pageNumbers(page, totalPages) };
 }
 
 // lista, tabela e hierarquia: mesma busca e mesmo filtro em pop-up, mudando só a apresentação e a ordem dos itens
@@ -372,6 +389,7 @@ module.exports = {
                 associationItems,
                 hierarchyItems,
                 bibleMarkupItems,
+                normalizeIconClass,
             });
         } catch (error) {
             console.error("StudyItem.view:", error.code || "", error.message);

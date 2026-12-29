@@ -112,11 +112,43 @@
     margin-top: 8px;
 }
 
-.view-thumb {
-    width: 72px;
-    height: 72px;
-    object-fit: cover;
-    border-radius: 6px;
+.view-card-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background-color: #eef3f6;
+    color: #4F768B;
+    font-size: 18px;
+}
+
+/* figura e vídeo do atributo: ícones à direita que abrem a mídia */
+.view-card-media {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.view-card-media a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #4F768B;
+    font-size: 18px;
+}
+
+.view-card-media a:hover,
+.view-card-media a:focus {
+    background-color: #dee7ef;
+    color: #354e5b;
+    text-decoration: none;
 }
 
 .view-card-body {

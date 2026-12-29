@@ -78,10 +78,7 @@
                         <textarea class="form-control" id="attributeDescription" name="attributeDescription"></textarea>
                     </div>
 
-                    <div class="col-md-14">
-                        <label for="attributeImage" class="form-label">Ícone (URL)</label>
-                        <input class="form-control" type="text" id="attributeImage" name="attributeImage">
-                    </div>
+                    <%- include('cms-Attribute-icon-field', { iconValue: '' }) %>
             </fieldset>
         </form>
 

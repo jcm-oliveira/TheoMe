@@ -415,6 +415,25 @@ async function selectStudyItems(list, limit, offset, options = {}) {
     return conn.query(sql, [...values, limit, offset]);
 }
 
+// consulta: atributos com ícone de vários itens de uma vez, na ordem em que foram inseridos
+async function selectStudyItemAttributeIcons(studyItemIds) {
+    const conn = await db.connect();
+    const sql = `
+        SELECT
+            sia.id_study_item AS idStudyItem,
+            sia.id_attribute AS idAttribute,
+            at.name AS attributeTypeName,
+            a.name AS attributeName,
+            a.image AS attributeIcon
+        FROM study_item_attribute sia
+        INNER JOIN attribute a ON a.id = sia.id_attribute
+        LEFT JOIN attribute_type at ON at.id = sia.id_attribute_type
+        WHERE sia.id_study_item IN (?) AND sia.excluded = ? AND a.image <> ''
+        ORDER BY sia.id ASC
+    `;
+    return conn.query(sql, [studyItemIds, 0]);
+}
+
 async function selectStudyItemById(studyItemId) {
     const conn = await db.connect();
     const sql = `
@@ -486,6 +505,7 @@ async function selectStudyItemAttributeItems(studyItemId) {
             at.name AS attributeTypeName,
             sia.id_attribute AS idAttribute,
             a.name AS attributeName,
+            a.image AS attributeIcon,
             sia.description,
             sia.image,
             sia.layout_figure AS figureLayout,
@@ -906,6 +926,7 @@ module.exports = {
     getStudyItemsBySection,
     countStudyItems,
     selectStudyItems,
+    selectStudyItemAttributeIcons,
     selectStudyItemById,
     selectStudyItemDetailById,
     selectStudyItemAttributeItems,
