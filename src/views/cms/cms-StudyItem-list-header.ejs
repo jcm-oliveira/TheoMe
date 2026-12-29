@@ -1,0 +1,23 @@
+<%# Título, busca e botões, comuns à lista, à tabela e à hierarquia. Recebe title e returnParam. %>
+<div class="list-header">
+    <h1><%= title %></h1>
+    <div class="list-toolbar">
+        <form id="studyItemSearchForm" class="list-search" method="get" action="<%= viewPath %>" role="search" autocomplete="off">
+            <%# a busca mantém os filtros e a ordem atuais %>
+            <% Object.entries(list).filter(([key]) => !["q", "pagina"].includes(key)).forEach(([key, value]) => { %>
+                <input type="hidden" name="<%= key %>" value="<%= value %>">
+            <% }) %>
+            <div class="input-group">
+                <input type="search" id="filterSearch" name="q" class="form-control" maxlength="255" placeholder="Pesquisar" title="Nome ou código" aria-label="Pesquisar por nome ou código" value="<%= list.q || "" %>">
+                <div class="input-group-append">
+                    <button class="btn btn-primary" type="submit" title="Pesquisar" aria-label="Pesquisar"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+        </form>
+        <%# só ícones, como nas demais consultas do sistema %>
+        <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>" title="Novo item" aria-label="Novo item"><i class="fas fa-plus" aria-hidden="true"></i></a>
+        <button type="button" class="btn btn-secondary btn-filter" data-toggle="modal" data-target="#FilterStudyItemModal" title="Filtrar" aria-label="<%= activeFilters > 0 ? "Filtrar, filtros ativos: " + activeFilters : "Filtrar" %>"><i class="fas fa-filter" aria-hidden="true"></i><% if (activeFilters > 0) { %><span class="badge badge-pill" data-active-filters><%= activeFilters %></span><% } %></button>
+        <button type="button" class="btn btn-secondary" data-print title="Imprimir" aria-label="Imprimir"><i class="fas fa-print" aria-hidden="true"></i></button>
+        <%- include('cms-StudyItem-list-views') %>
+    </div>
+</div>

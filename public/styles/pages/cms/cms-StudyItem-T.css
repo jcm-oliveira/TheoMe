@@ -1,13 +1,12 @@
-/* TABELA COM ROLAGEM: o cabeçalho, o código, o nome e as opções ficam sempre à vista */
+/* TABELA COM ROLAGEM: o cabeçalho, o nome, o código e as opções ficam sempre à vista */
 
 .study-item-grid {
     max-height: 70vh;
-    margin-top: 8px;
     overflow: auto;
     border: 1px solid #dee2e6;
 }
 
-.study-item-grid table {
+.study-item-grid table.table {
     width: max-content;
     min-width: 100%;
     margin: 0;
@@ -16,10 +15,9 @@
     border-spacing: 0;
 }
 
-.study-item-grid th,
-.study-item-grid td {
+.study-item-grid table td {
     max-width: 280px;
-    padding: 6px 10px;
+    padding: 6px 8px;
     border: 0;
     border-right: 1px solid #dee2e6;
     border-bottom: 1px solid #dee2e6;
@@ -28,46 +26,41 @@
     overflow-wrap: break-word;
 }
 
-.study-item-grid th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background-color: #eef3f6;
-    white-space: nowrap;
-}
-
 .study-item-grid tbody tr:nth-child(odd) td { background-color: #f7f7f7; }
 .study-item-grid tbody tr:hover td { background-color: #e6edf1; }
 
-.study-item-grid .col-code,
-.study-item-grid .col-name,
-.study-item-grid .col-options {
+.study-item-grid td.col-code,
+.study-item-grid td.col-name,
+.study-item-grid td.col-options {
     position: sticky;
     z-index: 1;
 }
 
-.study-item-grid .col-code { left: 0; width: 80px; min-width: 80px; max-width: 80px; }
-.study-item-grid .col-name { left: 80px; min-width: 200px; }
+.study-item-grid .col-name { left: 0; width: 280px; min-width: 280px; max-width: 280px; }
+.study-item-grid .col-code { left: 280px; width: 80px; min-width: 80px; max-width: 80px; }
 .study-item-grid .col-options { right: 0; border-left: 1px solid #dee2e6; white-space: nowrap; }
 
 .study-item-grid th.col-code,
 .study-item-grid th.col-name,
 .study-item-grid th.col-options { z-index: 3; }
 
-.study-item-grid .row-action { padding: 2px 5px; }
+/* linha com o menu aberto: o menu fica acima das células fixas */
+.study-item-grid td.col-options.show { z-index: 4; }
 
-.study-item-grid .empty-row {
+.study-item-grid .item-name { font-weight: 500; }
+
+.study-item-grid table .empty-row {
     max-width: none;
     padding: 24px;
 }
 
 /* no celular as colunas fixas ocupariam a tela toda */
-@media (max-width: 767px) {
-    .study-item-grid .col-code,
-    .study-item-grid .col-name,
-    .study-item-grid .col-options { position: static; }
+@media screen and (max-width: 767px) {
+    .study-item-grid td.col-code,
+    .study-item-grid td.col-name,
+    .study-item-grid td.col-options { position: static; }
 
     .study-item-grid th.col-code,
     .study-item-grid th.col-name,
-    .study-item-grid th.col-options { position: sticky; left: auto; right: auto; z-index: 2; }
+    .study-item-grid th.col-options { left: auto; right: auto; z-index: 2; }
 }

@@ -1,0 +1,58 @@
+/* IMPRESSÃO das consultas de itens de estudo: só o título, os filtros e os itens da página atual.
+   !important porque substitui regras de tela de vários arquivos. */
+
+/* o Bootstrap imprime com largura mínima de 992px. O tamanho da folha (@page) está em cada tela */
+html body { min-width: 0 !important; }
+
+body > *:not(main),
+main .modal,
+.list-toolbar,
+.clear-filters,
+.filter-chip i,
+.list-head i,
+.pagination-bar nav,
+.col-options > * { display: none !important; }
+
+main { padding: 0 !important; }
+main a { text-decoration: none !important; }
+
+main th,
+main td { position: static !important; }
+
+/* a coluna de opções continua existindo, sem largura: os títulos da hierarquia a abrangem */
+main .col-options {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0 !important;
+}
+
+main tr { break-inside: avoid; }
+.group-perspective,
+.group-category,
+.group-section { break-after: avoid; }
+
+main * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* a tabela tem muitas colunas: letra menor e quebra de linha */
+.study-item-grid {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+}
+
+.study-item-grid table { width: 100% !important; }
+
+.study-item-grid th:not(.col-options),
+.study-item-grid td:not(.col-options) {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 3px !important;
+    font-size: 9px !important;
+    white-space: normal !important;
+}

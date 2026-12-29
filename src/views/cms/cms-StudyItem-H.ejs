@@ -29,6 +29,9 @@
       <link rel="stylesheet" href="/styles/parts/modal.css" />
       <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-Q.css" />
       <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-H.css" />
+      <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-print.css" media="print" />
+      <%# !important: o Bootstrap define folha A3 %>
+      <style>@page { size: A4 !important; margin: 10mm !important; }</style>
 
 </head>
 
@@ -57,21 +60,14 @@
     %>
 
     <main>
-        <div class="list-header">
-            <h1>Consultar - Item de Estudo (hierarquia)</h1>
-            <div class="list-header-actions">
-                <%- include('cms-StudyItem-list-views') %>
-                <button type="button" class="btn btn-secondary" data-toggle="modal" data-target="#FilterStudyItemModal"><i class="fas fa-filter"></i> Filtrar<% if (activeFilters > 0) { %> <span class="badge badge-light" data-active-filters><%= activeFilters %></span><% } %></button>
-                <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>"><i class="fas fa-plus"></i> Novo item</a>
-            </div>
-        </div>
+        <%- include('cms-StudyItem-list-header', { title: "Consultar - Item de Estudo (hierarquia)", returnParam }) %>
 
         <% if (notice) { %>
             <div class="alert alert-<%= notice.type %>" role="alert" data-list-notice><%= notice.text %></div>
         <% } %>
 
         <table class="study-item-tree">
-            <thead>
+            <thead class="list-head">
                 <tr>
                     <th scope="col">Item de estudo</th>
                     <th scope="col" class="col-code">Cód.</th>
@@ -83,7 +79,7 @@
             <tbody>
                 <% if (items.length === 0) { %>
                     <tr>
-                        <td colspan="5" class="empty-row"><%= activeFilters > 0 ? "Nenhum item de estudo encontrado para o filtro informado." : "Ainda não há itens de estudo cadastrados." %></td>
+                        <td colspan="5" class="empty-row"><%= isFiltered ? "Nenhum item de estudo encontrado para a busca ou o filtro informado." : "Ainda não há itens de estudo cadastrados." %></td>
                     </tr>
                 <% } %>
                 <% items.forEach((item) => {
@@ -95,15 +91,12 @@
                             <th colspan="5" scope="rowgroup" title="<%= titles[index] %>"><div><% if (level.icon) { %><i class="fas <%= level.icon %>" aria-hidden="true"></i> <% } %><%= titles[index] %></div></th>
                         </tr>
                     <% } }) %>
-                    <tr class="tree-item">
-                        <td><button type="button" class="item-name" data-study-item-view="<%= item.id %>" title="Visualizar"><%= item.name %></button></td>
+                    <tr class="tree-item item-row" data-study-item-view="<%= item.id %>">
+                        <td><button type="button" class="item-name" title="Visualizar"><%= item.name %></button></td>
                         <td class="col-code"><%= item.id %></td>
                         <td class="col-language"><%= languageLabels[item.language] || item.language %></td>
                         <td class="col-status"><%= statusLabels[Number(item.status)] %></td>
-                        <td class="col-options">
-                            <a class="row-action" href="/cms-StudyItem-C/<%= item.id %><%= returnParam %>" title="Editar" aria-label="Editar <%= item.name %>"><i class="fas fa-pen"></i></a>
-                            <button type="button" class="row-action" data-study-item-delete="<%= item.id %>" data-name="<%= item.name %>" title="Excluir" aria-label="Excluir <%= item.name %>"><i class="fas fa-trash-alt"></i></button>
-                        </td>
+                        <%- include('cms-StudyItem-list-options', { item, returnParam }) %>
                     </tr>
                 <% }) %>
             </tbody>

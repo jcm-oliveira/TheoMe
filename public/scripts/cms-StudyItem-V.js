@@ -1,5 +1,5 @@
 // Pop-up de visualização do item de estudo (tela de consulta).
-// Carrega o registro ao clicar no ícone de visualizar, sem sair da tela.
+// Carrega o registro ao clicar na linha ou na opção "Visualizar", sem sair da tela.
 (function () {
     const modal = document.getElementById("ViewStudyItemModal");
     if (!modal || !window.jQuery) {
@@ -41,6 +41,10 @@
     document.addEventListener("click", (event) => {
         const trigger = event.target.closest("[data-study-item-view]");
         if (!trigger) {
+            return;
+        }
+        // clique na linha: a coluna de opções tem ações próprias, e selecionar um texto não abre o pop-up
+        if (trigger.matches("tr") && (event.target.closest(".col-options") || String(window.getSelection()))) {
             return;
         }
         event.preventDefault();

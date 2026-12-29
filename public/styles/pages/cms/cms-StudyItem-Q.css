@@ -5,13 +5,46 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 24px;
+}
+
+.list-toolbar {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
-.list-header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.list-search {
+    flex: 1 1 200px;
+    margin: 0;
+}
+
+.list-toolbar .btn i {
+    font-size: 15px;
+}
+
+/* quantidade de filtros ativos, no canto do botão */
+.btn-filter {
+    position: relative;
+}
+
+.list-toolbar .btn-filter .badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    border: 1px solid #fff;
+    background-color: #4F768B;
+    color: #fff;
+}
+
+/* telas de computador: busca pequena e botões na linha do título, que já tem 20px de espaço embaixo */
+@media (min-width: 1240px) {
+    .list-header { margin-bottom: 4px; }
+    .list-toolbar { flex: 0 0 auto; }
+    .list-search { flex: 0 0 200px; }
 }
 
 a.btn-new,
@@ -26,38 +59,12 @@ a.btn-new:hover {
 
 /* FILTROS */
 
-.filter-bar {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
-    gap: 8px 16px;
-}
-
-.option-path {
-    color: #5A6268;
-}
-
-.more-filters {
-    padding-top: 12px;
-}
-
-.more-filters summary {
-    width: fit-content;
-    color: #354e5b;
-    cursor: pointer;
-}
-
-.more-filters-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0 16px;
-}
-
 .active-filters {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding-top: 16px;
+    padding-bottom: 16px;
 }
 
 a.filter-chip,
@@ -94,13 +101,42 @@ a.clear-filters {
     text-decoration: underline;
 }
 
-/* RESULTADOS */
+/* CABEÇALHO DAS TABELAS, comum à lista, à tabela e à hierarquia: fica no alto ao rolar.
+   Os seletores são mais específicos porque a barra de navegação carrega o Bootstrap de novo, depois deste arquivo. */
 
-.study-item-table {
-    margin: 20px 0 0 0;
+:root {
+    --list-head: 34px;
 }
 
-.study-item-table td {
+table thead.list-head th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--list-head);
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid #dee2e6;
+    background-color: #f8f9fa;
+    color: #5A6268;
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* RESULTADOS */
+
+table.study-item-table {
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+table.study-item-table td {
+    padding: 8px;
+    border-top: 0;
+    border-bottom: 1px solid #dee2e6;
     vertical-align: middle;
     overflow-wrap: anywhere;
 }
@@ -127,23 +163,61 @@ a.clear-filters {
     font-weight: 400;
 }
 
-.row-action {
-    display: inline-block;
-    padding: 4px 8px;
+.item-row {
+    cursor: pointer;
+}
+
+.item-row .col-options {
+    cursor: default;
+}
+
+/* MENU DE OPÇÕES (três pontinhos) */
+
+.row-menu-toggle {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
     background: none;
     color: #5A6268;
 }
 
-.row-action:hover {
-    color: #259970;
+.row-menu-toggle:hover,
+.show > .row-menu-toggle {
+    background-color: #dee7ef;
+    color: #354e5b;
 }
 
-.row-action i {
+/* a posição é calculada ao abrir, em cms-StudyItem-list.js */
+.col-options > .row-menu {
+    position: fixed;
+    margin: 0;
     font-size: 15px;
 }
 
+.col-options > .row-menu .dropdown-item {
+    padding: 8px 20px;
+    color: #354e5b;
+}
+
+.col-options > .row-menu .dropdown-item:hover,
+.col-options > .row-menu .dropdown-item:focus {
+    background-color: #eef3f6;
+}
+
+.col-options > .row-menu .dropdown-item:active {
+    background-color: #dee7ef;
+}
+
+.col-options > .row-menu .dropdown-item i {
+    display: inline-block;
+    width: 20px;
+    padding: 0;
+    color: #5A6268;
+    font-size: 14px;
+}
+
 .empty-list {
-    margin-top: 20px;
     padding: 40px 16px;
     border: 1px solid #dee2e6;
     border-radius: 4px;
@@ -169,11 +243,7 @@ a.clear-filters {
     color: #fff;
 }
 
-@media (max-width: 767px) {
-    .filter-bar {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
+@media screen and (max-width: 767px) {
     .study-item-table .col-code,
     .study-item-table .col-language {
         display: none;
@@ -181,6 +251,6 @@ a.clear-filters {
 
     .study-item-table .col-status { width: 80px; }
     .study-item-table .col-options { width: 76px; }
-    .study-item-table th,
-    .study-item-table td { padding: 8px 4px; }
+    table.study-item-table thead th,
+    table.study-item-table td { padding-left: 4px; padding-right: 4px; }
 }

@@ -2,7 +2,6 @@
    As alturas são fixas porque cada título para logo abaixo do anterior. */
 
 :root {
-    --tree-head: 34px;
     --tree-perspective: 40px;
     --tree-category: 32px;
     --tree-section: 32px;
@@ -10,12 +9,11 @@
 
 /* ao navegar pelo teclado, o item em foco não fica atrás dos títulos fixos */
 html {
-    scroll-padding-top: calc(var(--tree-head) + var(--tree-perspective) + var(--tree-category) + var(--tree-section));
+    scroll-padding-top: calc(var(--list-head) + var(--tree-perspective) + var(--tree-category) + var(--tree-section));
 }
 
 .study-item-tree {
     width: 100%;
-    margin-top: 8px;
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
@@ -28,22 +26,11 @@ html {
     vertical-align: middle;
 }
 
-.study-item-tree th {
+.study-item-tree tbody th {
     position: sticky;
     z-index: 1;
     padding-top: 0;
     padding-bottom: 0;
-}
-
-.study-item-tree thead th {
-    top: 0;
-    z-index: 2;
-    height: var(--tree-head);
-    background-color: #f8f9fa;
-    color: #5A6268;
-    font-size: 13px;
-    font-weight: 500;
-    text-transform: uppercase;
 }
 
 .study-item-tree tbody th > div {
@@ -60,7 +47,7 @@ html {
 
 /* fundo em tons do mesmo azul: quanto mais amplo o nível, mais forte a cor; os itens ficam em branco */
 .study-item-tree .group-perspective th {
-    top: var(--tree-head);
+    top: var(--list-head);
     height: var(--tree-perspective);
     border-bottom-color: #354e5b;
     background-color: #4F768B;
@@ -70,7 +57,7 @@ html {
 }
 
 .study-item-tree .group-category th {
-    top: calc(var(--tree-head) + var(--tree-perspective));
+    top: calc(var(--list-head) + var(--tree-perspective));
     height: var(--tree-category);
     padding-left: 24px;
     border-bottom-color: #b5cad7;
@@ -83,7 +70,7 @@ html {
 }
 
 .study-item-tree .group-section th {
-    top: calc(var(--tree-head) + var(--tree-perspective) + var(--tree-category));
+    top: calc(var(--list-head) + var(--tree-perspective) + var(--tree-category));
     height: var(--tree-section);
     padding-left: 44px;
     border-bottom-color: #d3e0e8;
@@ -108,11 +95,10 @@ html {
 
 .study-item-tree .empty-row { padding: 24px; text-align: center; }
 
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
     /* largura automática: os títulos abrangem também as colunas ocultas, que ficam sem largura */
     .study-item-tree { table-layout: auto; }
     .study-item-tree tbody th { max-width: 0; }
-    .study-item-tree thead th { white-space: nowrap; }
     .study-item-tree th:first-child,
     .study-item-tree td:first-child { width: auto; }
 

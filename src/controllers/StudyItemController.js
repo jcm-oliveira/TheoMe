@@ -187,32 +187,7 @@ const LIST_NOTICES = Object.assign(Object.create(null), {
     "erro-exclusao": { type: "danger", text: "O item de estudo não foi excluído por um erro no servidor. Tente novamente." },
 });
 
-// listas de localização do filtro: cada nível só tem opções depois que o anterior é escolhido.
-// Um valor que não pertence ao nível anterior sai do filtro, junto com os níveis abaixo dele.
-async function loadLocationFilters(list) {
-    const loaders = {
-        continente: () => StudyItem.filterSelectContinents(),
-        pais: (id) => StudyItem.getCountriesByContinent(id),
-        regiao: (id) => StudyItem.getRegionsByCountry(id),
-        estado: (id) => StudyItem.getStatesByRegion(id),
-        cidade: (id) => StudyItem.getCitiesByState(id),
-    };
-    const locations = [];
-    let parent = null;
-    for (const key of studyItemList.LOCATION_KEYS) {
-        const canLoad = key === "continente" || parent;
-        const [options] = canLoad ? await loaders[key](parent && parent.id) : [[]];
-        const selected = options.find((item) => String(item.id) === list[key]) || null;
-        if (!selected) {
-            delete list[key];
-        }
-        locations.push({ key, label: studyItemList.LOCATION_LABELS[key], options, selected });
-        parent = selected;
-    }
-    return locations;
-}
-
-// filtros da tabela e da hierarquia: um campo por nível; a tela limita as opções de cada nível pela escolha do anterior.
+// filtros em pop-up das três telas: um campo por nível; a tela limita as opções de cada nível pela escolha do anterior.
 // Um valor que não existe mais entre as opções sai do filtro.
 async function loadFilterGroups(list) {
     const level = async (key, label, allLabel, request, parentColumn) => {
@@ -243,7 +218,7 @@ async function loadFilterGroups(list) {
 
 // itens da página pedida e os dados da paginação; página além do fim vira a última
 async function loadListPage(list, itemsPerPage, options) {
-    const total = await StudyItem.countStudyItems(list, options);
+    const total = await StudyItem.countStudyItems(list);
     const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
     const page = Math.min(Number(list.pagina || 1), totalPages);
     const offset = (page - 1) * itemsPerPage;
@@ -251,65 +226,50 @@ async function loadListPage(list, itemsPerPage, options) {
     return { items, total, page, totalPages, firstItem: offset + 1, pages: studyItemList.pageNumbers(page, totalPages) };
 }
 
-// tabela e hierarquia: mesmo filtro em pop-up, mudando só a apresentação e a ordem dos itens
-async function renderFilteredView(req, res, view, template, options) {
+// lista, tabela e hierarquia: mesma busca e mesmo filtro em pop-up, mudando só a apresentação e a ordem dos itens
+async function renderListView(req, res, view, template, { itemsPerPage = studyItemList.TABLE_ITEMS_PER_PAGE, byClassification = false, extraData } = {}) {
     const list = studyItemList.parseListQuery(req.query, view);
     const filterGroups = await loadFilterGroups(list);
+    // a busca fica sempre à vista na tela; o número no botão "Filtrar" conta só os filtros do pop-up
+    const activeFilters = Object.keys(list).filter((key) => !["q", "ordem", "sentido", "pagina"].includes(key)).length;
 
     return res.render(template, {
-        ...await loadListPage(list, studyItemList.TABLE_ITEMS_PER_PAGE, options),
+        ...await loadListPage(list, itemsPerPage, { byClassification }),
         list,
         view,
         viewPath: studyItemList.VIEW_PATHS[view],
         filterGroups,
-        activeFilters: Object.keys(list).filter((key) => !["ordem", "sentido", "pagina"].includes(key)).length,
+        activeFilters,
+        isFiltered: activeFilters > 0 || Boolean(list.q),
         statusLabels: studyItemList.STATUS_LABELS,
         languageLabels: studyItemList.LANGUAGE_LABELS,
         listUrl: (changes) => studyItemList.listUrl(list, changes, view),
         clearUrl: studyItemList.listUrl({ ordem: list.ordem, sentido: list.sentido }, {}, view),
         listQuery: studyItemList.returnText(list, view),
         notice: LIST_NOTICES[req.query.aviso] || null,
+        ...(extraData ? extraData(list, filterGroups) : {}),
     });
 }
 
 module.exports = {
-    async loadShowPage(req, res) {
-        const list = studyItemList.parseListQuery(req.query);
-
-        const [historicalPerspectives] = await StudyItem.filterSelectHistoricalPerspectives();
-        const [categoryLevel1List] = await StudyItem.filterSelectCategoryLevel1();
-        const [categoryLevel2List] = await StudyItem.filterSelectCategoryLevel2();
-        const [categoryLevel3List] = await StudyItem.filterSelectCategoryLevel3();
-        const [sectionList] = await StudyItem.filterSelectSection();
-        const classificationOptions = studyItemList.buildClassificationFilterOptions(buildClassificationOptions({
-            historicalPerspectives, categoryLevel1List, categoryLevel2List, categoryLevel3List, sectionList,
-        }));
-
-        const locations = await loadLocationFilters(list);
-
-        return res.render("../views/cms/cms-StudyItem-Q", {
-            ...await loadListPage(list, studyItemList.ITEMS_PER_PAGE),
-            list,
-            classificationOptions,
-            locations,
-            chips: studyItemList.buildFilterChips(list, classificationOptions, locations),
-            view: "lista",
-            statusLabels: studyItemList.STATUS_LABELS,
-            languageLabels: studyItemList.LANGUAGE_LABELS,
-            listUrl: (changes) => studyItemList.listUrl(list, changes),
-            listQuery: studyItemList.returnText(list, "lista"),
-            notice: LIST_NOTICES[req.query.aviso] || null,
+    // consulta em lista, com as etiquetas dos filtros
+    loadShowPage(req, res) {
+        return renderListView(req, res, "lista", "../views/cms/cms-StudyItem-Q", {
+            itemsPerPage: studyItemList.ITEMS_PER_PAGE,
+            extraData: (list, filterGroups) => ({
+                chips: studyItemList.buildFilterChips(list, filterGroups),
+            }),
         });
     },
 
     // consulta em tabela tradicional, com todas as colunas
     loadTablePage(req, res) {
-        return renderFilteredView(req, res, "tabela", "../views/cms/cms-StudyItem-T", { partialCode: true });
+        return renderListView(req, res, "tabela", "../views/cms/cms-StudyItem-T");
     },
 
     // consulta agrupada pela classificação, com os títulos dos grupos fixos ao rolar
     loadHierarchyPage(req, res) {
-        return renderFilteredView(req, res, "hierarquia", "../views/cms/cms-StudyItem-H", { partialCode: true, byClassification: true });
+        return renderListView(req, res, "hierarquia", "../views/cms/cms-StudyItem-H", { byClassification: true });
     },
 
     async loadInsertPage(req, res) {

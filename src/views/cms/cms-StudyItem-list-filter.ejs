@@ -6,6 +6,8 @@
                     <input type="hidden" name="ordem" value="<%= list.ordem %>">
                     <input type="hidden" name="sentido" value="<%= list.sentido %>">
                 <% } %>
+                <%# texto da busca, que fica fora do pop-up; preenchido ao enviar %>
+                <input type="hidden" name="q" value="<%= list.q || "" %>">
                 <div class="modal-header">
                     <h5 class="modal-title" id="filterStudyItemTitle">Filtrar - Item de estudo</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
@@ -31,9 +33,6 @@
                             </select>
                         </div>
                     </div>
-
-                    <label for="filterSearch">Pesquisar</label>
-                    <input type="text" id="filterSearch" name="q" class="form-control" maxlength="255" placeholder="Nome ou código" value="<%= list.q || "" %>">
 
                     <% filterGroups.forEach((levels) => { %>
                         <div data-filter-levels>

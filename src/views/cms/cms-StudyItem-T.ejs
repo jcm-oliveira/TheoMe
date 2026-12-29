@@ -29,6 +29,9 @@
       <link rel="stylesheet" href="/styles/parts/modal.css" />
       <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-Q.css" />
       <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-T.css" />
+      <link rel="stylesheet" href="/styles/pages/cms/cms-StudyItem-print.css" media="print" />
+      <%# !important: o Bootstrap define folha A3 %>
+      <style>@page { size: A4 landscape !important; margin: 10mm !important; }</style>
 
 </head>
 
@@ -50,14 +53,14 @@
         const sortField = list.ordem || "codigo";
         const sortDirection = list.ordem ? list.sentido : "desc";
         const columns = [
-            { label: "Cód.", sort: "codigo", className: "col-code" },
             { label: "Item de estudo", sort: "nome", className: "col-name" },
+            { label: "Cód.", sort: "codigo", className: "col-code" },
+            { label: "Idioma", value: (item) => languageLabels[item.language] || item.language },
             { label: "Perspectiva Histórica", field: "historical_perspective" },
             { label: "Categoria Nível 1", field: "category_level_1" },
             { label: "Categoria Nível 2", field: "category_level_2" },
             { label: "Categoria Nível 3", field: "category_level_3" },
             { label: "Seção", field: "section" },
-            { label: "Idioma", value: (item) => languageLabels[item.language] || item.language },
             { label: "Continente", field: "continent" },
             { label: "País", field: "country" },
             { label: "Região", field: "region" },
@@ -69,14 +72,7 @@
     %>
 
     <main>
-        <div class="list-header">
-            <h1>Consultar - Item de Estudo (tabela)</h1>
-            <div class="list-header-actions">
-                <%- include('cms-StudyItem-list-views') %>
-                <button type="button" class="btn btn-secondary" data-toggle="modal" data-target="#FilterStudyItemModal"><i class="fas fa-filter"></i> Filtrar<% if (activeFilters > 0) { %> <span class="badge badge-light" data-active-filters><%= activeFilters %></span><% } %></button>
-                <a class="btn btn-new" href="/cms-StudyItem-C<%= returnParam %>"><i class="fas fa-plus"></i> Novo item</a>
-            </div>
-        </div>
+        <%- include('cms-StudyItem-list-header', { title: "Consultar - Item de Estudo (tabela)", returnParam }) %>
 
         <% if (notice) { %>
             <div class="alert alert-<%= notice.type %>" role="alert" data-list-notice><%= notice.text %></div>
@@ -84,7 +80,7 @@
 
         <div class="study-item-grid" tabindex="0" role="region" aria-label="Tabela de itens de estudo">
             <table class="table table-sm">
-                <thead>
+                <thead class="list-head">
                     <tr>
                         <% columns.forEach((column) => { %>
                             <% if (column.sort) {
@@ -101,21 +97,17 @@
                 <tbody>
                     <% if (items.length === 0) { %>
                         <tr>
-                            <td colspan="<%= columns.length + 1 %>" class="empty-row"><%= activeFilters > 0 ? "Nenhum item de estudo encontrado para o filtro informado." : "Ainda não há itens de estudo cadastrados." %></td>
+                            <td colspan="<%= columns.length + 1 %>" class="empty-row"><%= isFiltered ? "Nenhum item de estudo encontrado para a busca ou o filtro informado." : "Ainda não há itens de estudo cadastrados." %></td>
                         </tr>
                     <% } %>
                     <% items.forEach((item) => { %>
-                        <tr>
+                        <tr class="item-row" data-study-item-view="<%= item.id %>">
+                            <td class="col-name"><button type="button" class="item-name" title="Visualizar"><%= item.name %></button></td>
                             <td class="col-code"><%= item.id %></td>
-                            <td class="col-name"><%= item.name %></td>
                             <% columns.filter((column) => !column.sort).forEach((column) => { %>
                                 <td><%= column.value ? column.value(item) : item[column.field] %></td>
                             <% }) %>
-                            <td class="col-options">
-                                <button type="button" class="row-action" data-study-item-view="<%= item.id %>" title="Visualizar" aria-label="Visualizar <%= item.name %>"><i class="far fa-eye"></i></button>
-                                <a class="row-action" href="/cms-StudyItem-C/<%= item.id %><%= returnParam %>" title="Editar" aria-label="Editar <%= item.name %>"><i class="fas fa-pen"></i></a>
-                                <button type="button" class="row-action" data-study-item-delete="<%= item.id %>" data-name="<%= item.name %>" title="Excluir" aria-label="Excluir <%= item.name %>"><i class="fas fa-trash-alt"></i></button>
-                            </td>
+                            <%- include('cms-StudyItem-list-options', { item, returnParam }) %>
                         </tr>
                     <% }) %>
                 </tbody>

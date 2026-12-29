@@ -336,28 +336,20 @@ const LIST_ORDER = {
 const CLASSIFICATION_ORDER = "hp.name, cl1.name, cl2.name, cl3.name, s.name, si.name, si.id";
 
 // filtros já validados por parseListQuery (helpers/studyItemList.js).
-// partialCode: a busca encontra também parte do código (5 traz 5, 15, 50...)
-function buildStudyItemListWhere(list, { partialCode = false } = {}) {
+// A busca por número encontra o código exato ou o número no nome.
+function buildStudyItemListWhere(list) {
     const conditions = ["si.excluded = ?"];
     const values = [0];
 
     if (list.q) {
         const nameSearch = "%" + list.q.replace(/[\\%_]/g, "\\$&") + "%";
-        if (partialCode) {
-            conditions.push("(si.name LIKE ? OR si.id LIKE ?)");
-            values.push(nameSearch, nameSearch);
-        } else if (/^\d{1,10}$/.test(list.q)) {
+        if (/^\d{1,10}$/.test(list.q)) {
             conditions.push("(si.name LIKE ? OR si.id = ?)");
             values.push(nameSearch, Number(list.q));
         } else {
             conditions.push("si.name LIKE ?");
             values.push(nameSearch);
         }
-    }
-    if (list.classificacao) {
-        const [type, id] = list.classificacao.split("-");
-        conditions.push(`${CLASSIFICATION_COLUMNS[type]} = ?`);
-        values.push(Number(id));
     }
     if (list.status) {
         conditions.push("si.status = ?");
@@ -376,16 +368,16 @@ function buildStudyItemListWhere(list, { partialCode = false } = {}) {
     return { where: conditions.join(" AND "), values };
 }
 
-async function countStudyItems(list, options) {
+async function countStudyItems(list) {
     const conn = await db.connect();
-    const { where, values } = buildStudyItemListWhere(list, options);
+    const { where, values } = buildStudyItemListWhere(list);
     const [rows] = await conn.query(`SELECT COUNT(*) AS total FROM study_item si WHERE ${where}`, values);
     return Number(rows[0].total);
 }
 
 async function selectStudyItems(list, limit, offset, options = {}) {
     const conn = await db.connect();
-    const { where, values } = buildStudyItemListWhere(list, options);
+    const { where, values } = buildStudyItemListWhere(list);
     const sortOrder = LIST_ORDER[list.ordem] ? LIST_ORDER[list.ordem][list.sentido] : LIST_ORDER.codigo.desc;
     const order = options.byClassification ? CLASSIFICATION_ORDER : sortOrder;
     const sql = `

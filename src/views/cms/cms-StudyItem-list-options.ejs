@@ -1,0 +1,9 @@
+<%# Menu de opções do registro, comum à lista, à tabela e à hierarquia. Recebe item e returnParam. %>
+<td class="col-options">
+    <button type="button" class="row-menu-toggle" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="Opções de <%= item.name %>"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>
+    <div class="dropdown-menu row-menu">
+        <button type="button" class="dropdown-item" data-study-item-view="<%= item.id %>"><i class="far fa-eye" aria-hidden="true"></i> Visualizar</button>
+        <a class="dropdown-item" data-study-item-edit-link href="/cms-StudyItem-C/<%= item.id %><%= returnParam %>"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+        <button type="button" class="dropdown-item" data-study-item-delete="<%= item.id %>" data-name="<%= item.name %>"><i class="fas fa-trash-alt" aria-hidden="true"></i> Excluir</button>
+    </div>
+</td>

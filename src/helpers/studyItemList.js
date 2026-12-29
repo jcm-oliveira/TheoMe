@@ -1,7 +1,6 @@
 // Consulta de itens de estudo: o filtro, a ordem e a página ficam no endereço
-// (/cms-StudyItem-Q?q=...&classificacao=...), para poder atualizar, voltar e compartilhar.
-// São três telas com os mesmos dados: a lista (-Q), com um só campo de classificação,
-// e a tabela (-T) e a hierarquia (-H), com um campo por nível.
+// (/cms-StudyItem-Q?q=...&secao=...), para poder atualizar, voltar e compartilhar.
+// São três telas com os mesmos dados e o mesmo filtro: lista (-Q), tabela (-T) e hierarquia (-H).
 
 const VIEW_PATHS = { lista: "/cms-StudyItem-Q", tabela: "/cms-StudyItem-T", hierarquia: "/cms-StudyItem-H" };
 const ITEMS_PER_PAGE = 25;
@@ -9,10 +8,8 @@ const TABLE_ITEMS_PER_PAGE = 100;
 const STATUS_LABELS = { 1: "Ativo", 0: "Inativo" };
 const LANGUAGE_LABELS = { "pt-BR": "Português", "en-US": "Inglês" };
 const SORT_FIELDS = ["codigo", "nome"];
-const LOCATION_LABELS = { continente: "Continente", pais: "País", regiao: "Região", estado: "Estado", cidade: "Cidade" };
-const LOCATION_KEYS = Object.keys(LOCATION_LABELS);
 const CLASSIFICATION_KEYS = ["perspectiva", "nivel1", "nivel2", "nivel3", "secao"];
-const CLASSIFICATION_PATTERN = /^(perspectiva|nivel1|nivel2|nivel3|secao)-(\d{1,10})$/;
+const LOCATION_KEYS = ["continente", "pais", "regiao", "estado", "cidade"];
 
 function text(value) {
     return typeof value === "string" ? value.trim() : "";
@@ -25,16 +22,13 @@ function parseListQuery(query, view = "lista") {
     if (q) {
         list.q = q;
     }
-    if (view === "lista" && CLASSIFICATION_PATTERN.test(text(query.classificacao))) {
-        list.classificacao = text(query.classificacao);
-    }
     if (["0", "1"].includes(query.status)) {
         list.status = query.status;
     }
     if (typeof query.idioma === "string" && Object.hasOwn(LANGUAGE_LABELS, query.idioma)) {
         list.idioma = query.idioma;
     }
-    [...(view === "lista" ? [] : CLASSIFICATION_KEYS), ...LOCATION_KEYS].forEach((key) => {
+    [...CLASSIFICATION_KEYS, ...LOCATION_KEYS].forEach((key) => {
         if (/^\d{1,10}$/.test(text(query[key]))) {
             list[key] = text(query[key]);
         }
@@ -84,51 +78,21 @@ function returnUrl(value, notice) {
     return listUrl(list, { aviso: notice }, view);
 }
 
-// cada nível da classificação vira uma opção de filtro, com o caminho acima dela
-function buildClassificationFilterOptions(classifications) {
-    const options = new Map();
-    classifications.forEach((item) => {
-        const levels = [
-            ["perspectiva", item.idHistoricalPerspective, item.historicalPerspectiveName, "Perspectiva histórica"],
-            ["nivel1", item.idCategoryLevel1, item.categoryLevel1Name, "Categoria nível 1"],
-            ["nivel2", item.idCategoryLevel2, item.categoryLevel2Name, "Categoria nível 2"],
-            ["nivel3", item.idCategoryLevel3, item.categoryLevel3Name, "Categoria nível 3"],
-            ["secao", item.idSection, item.sectionName, "Seção"],
-        ];
-        levels.forEach(([type, id, name, levelName], index) => {
-            const value = `${type}-${id}`;
-            if (!options.has(value)) {
-                const path = levels.slice(0, index).map((level) => level[2]).join(" › ");
-                options.set(value, { value, name, path: path ? `${levelName} · ${path}` : levelName });
-            }
-        });
-    });
-    return [...options.values()];
-}
-
 // etiquetas dos filtros ativos, cada uma com o endereço da lista sem ela
-function buildFilterChips(list, classificationOptions, locations) {
+function buildFilterChips(list, filterGroups) {
     const chips = [];
-    const add = (label, removed) => chips.push({ label, url: listUrl(list, { ...removed, pagina: null }) });
-
-    if (list.q) {
-        add(`Busca: ${list.q}`, { q: null });
-    }
-    if (list.classificacao) {
-        const option = classificationOptions.find((item) => item.value === list.classificacao);
-        add(option ? option.name : "Classificação indisponível", { classificacao: null });
-    }
-    if (list.status) {
-        add(STATUS_LABELS[list.status], { status: null });
-    }
-    if (list.idioma) {
-        add(LANGUAGE_LABELS[list.idioma], { idioma: null });
-    }
-    locations.forEach((location, index) => {
-        if (location.selected) {
-            // sem um nível, os níveis abaixo dele também deixam de valer
-            add(location.selected.name, Object.fromEntries(LOCATION_KEYS.slice(index).map((key) => [key, null])));
+    const add = (key, label) => {
+        if (list[key]) {
+            chips.push({ label, url: listUrl(list, { [key]: null, pagina: null }) });
         }
+    };
+
+    add("q", `Busca: ${list.q}`);
+    add("status", STATUS_LABELS[list.status]);
+    add("idioma", LANGUAGE_LABELS[list.idioma]);
+    filterGroups.flat().forEach((level) => {
+        const option = level.options.find((item) => String(item.id) === list[level.key]);
+        add(level.key, option && option.name);
     });
     return chips;
 }
@@ -152,14 +116,11 @@ module.exports = {
     TABLE_ITEMS_PER_PAGE,
     STATUS_LABELS,
     LANGUAGE_LABELS,
-    LOCATION_LABELS,
-    LOCATION_KEYS,
     parseListQuery,
     listUrl,
     returnText,
     returnQuery,
     returnUrl,
-    buildClassificationFilterOptions,
     buildFilterChips,
     pageNumbers,
 };

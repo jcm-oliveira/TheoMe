@@ -1,4 +1,4 @@
-// Filtro da tabela e da hierarquia de itens de estudo: cada nível do filtro só mostra as opções do nível escolhido acima.
+// Filtro em pop-up das consultas de itens de estudo: cada nível do filtro só mostra as opções do nível escolhido acima.
 (function () {
     document.querySelectorAll("[data-filter-levels]").forEach((group) => {
         const selects = Array.from(group.querySelectorAll("select"));
@@ -24,5 +24,5 @@
         refresh();
     });
 
-    window.jQuery("#FilterStudyItemModal").on("shown.bs.modal", () => document.getElementById("filterSearch").focus());
+    window.jQuery("#FilterStudyItemModal").on("shown.bs.modal", () => document.getElementById("filterStatus").focus());
 })();
